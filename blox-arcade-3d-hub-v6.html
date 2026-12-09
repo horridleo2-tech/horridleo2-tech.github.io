@@ -1,0 +1,2353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BLOX ARCADE 3D — Multi-Game Hub</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1526;
+      font-family: 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #game-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* --- 허브 로비 화면 --- */
+    #lobby-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(66, 153, 255, 0.28), transparent 45%),
+        radial-gradient(circle at 82% 24%, rgba(255, 92, 124, 0.22), transparent 45%),
+        radial-gradient(circle at 50% 88%, rgba(56, 217, 169, 0.2), transparent 50%),
+        linear-gradient(160deg, #0b1220 0%, #132038 55%, #0c1424 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 22px 24px;
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
+
+    #lobby-screen.hidden {
+      display: none;
+    }
+
+    .lobby-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #3898ff, #1967e8);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      box-shadow: 0 10px 24px rgba(25, 103, 232, 0.4);
+    }
+
+    .brand-title h1 {
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+    }
+
+    .brand-title p {
+      font-size: 12px;
+      color: #9fb2cf;
+      margin-top: 2px;
+    }
+
+    .lobby-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #eef5ff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    .chip-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .multi-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(32, 201, 151, 0.16);
+      border: 1px solid rgba(56, 217, 169, 0.45);
+      color: #63e6be;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .invite-bar {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto 6px;
+      background: rgba(17, 27, 46, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 12px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .invite-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .invite-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .invite-sub {
+      font-size: 11.5px;
+      color: #9fb2cf;
+    }
+
+    .invite-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .room-code-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #69e2ff;
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .invite-btn {
+      background: linear-gradient(135deg, #20c997, #0ca678);
+      color: #ffffff;
+      border: none;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .invite-btn.secondary {
+      background: rgba(255, 255, 255, 0.14);
+      color: #eef5ff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .lobby-grid {
+      max-width: 1120px;
+      width: 100%;
+      margin: 18px auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 14px;
+    }
+
+    .game-card {
+      background: rgba(22, 34, 58, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.28);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .game-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(105, 226, 255, 0.55);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .card-tag {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(105, 226, 255, 0.14);
+      color: #69e2ff;
+    }
+
+    .game-card h2 {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .game-card p {
+      font-size: 12.5px;
+      color: #b4c5de;
+      line-height: 1.45;
+    }
+
+    .card-meta {
+      font-size: 11.5px;
+      color: #8ea4c4;
+      background: rgba(10, 17, 30, 0.45);
+      padding: 8px 10px;
+      border-radius: 10px;
+    }
+
+    .play-card-btn {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #3898ff, #1967e8);
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(25, 103, 232, 0.35);
+    }
+
+    .play-card-btn.shooter {
+      background: linear-gradient(135deg, #ff5e7e, #e02d53);
+      box-shadow: 0 8px 20px rgba(224, 45, 83, 0.35);
+    }
+
+    .play-card-btn.survival {
+      background: linear-gradient(135deg, #ff9f1c, #e86f00);
+      box-shadow: 0 8px 20px rgba(232, 111, 0, 0.35);
+    }
+
+    .play-card-btn.sim {
+      background: linear-gradient(135deg, #20c997, #0ca678);
+      box-shadow: 0 8px 20px rgba(12, 166, 120, 0.35);
+    }
+
+    .lobby-footer {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #8da2c2;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* --- 인게임 HUD --- */
+    .hud-top {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 15;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-top.active {
+      display: flex;
+    }
+
+    .stat-group {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: rgba(16, 24, 38, 0.76);
+      backdrop-filter: blur(8px);
+      color: #ffffff;
+      padding: 8px 13px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill span.val {
+      color: #69e2ff;
+      font-weight: 800;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 7px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    button.hud-btn {
+      background: rgba(255, 255, 255, 0.94);
+      color: #152238;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+    }
+
+    button.hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* 슈터 조준점 */
+    #crosshair {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 24px;
+      height: 24px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 12;
+      display: none;
+    }
+
+    #crosshair.active {
+      display: block;
+    }
+
+    #crosshair::before,
+    #crosshair::after {
+      content: '';
+      position: absolute;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.55);
+    }
+
+    #crosshair::before {
+      left: 50%;
+      top: 2px;
+      width: 2px;
+      height: 20px;
+      transform: translateX(-50%);
+    }
+
+    #crosshair::after {
+      top: 50%;
+      left: 2px;
+      height: 2px;
+      width: 20px;
+      transform: translateY(-50%);
+    }
+
+    /* 감도 & 그래픽 설정 패널 */
+    #settings-panel {
+      position: fixed;
+      top: 60px;
+      right: 12px;
+      width: 270px;
+      background: rgba(16, 24, 38, 0.92);
+      backdrop-filter: blur(10px);
+      color: #ffffff;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34);
+      z-index: 35;
+      display: none;
+    }
+
+    #settings-panel.open {
+      display: block;
+    }
+
+    .setting-block {
+      margin-bottom: 12px;
+    }
+
+    .setting-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .setting-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .setting-label span.accent {
+      color: #69e2ff;
+    }
+
+    #sens-slider {
+      width: 100%;
+      accent-color: #3898ff;
+      cursor: pointer;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .preset-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      padding: 6px 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .preset-btn.active {
+      background: #2d8cff;
+      border-color: #69e2ff;
+    }
+
+    /* 패드/터치 컨트롤 */
+    .touch-controls {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 24px;
+      padding: 0 22px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 16;
+    }
+
+    .touch-controls.active {
+      display: flex;
+    }
+
+    #joystick-zone {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: rgba(16, 24, 38, 0.38);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(6px);
+      position: relative;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #joystick-knob {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .action-pad {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      pointer-events: auto;
+    }
+
+    .pad-btn {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.42);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28);
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .pad-btn:active {
+      transform: scale(0.94);
+    }
+
+    #fire-btn {
+      background: linear-gradient(135deg, rgba(255, 82, 118, 0.95), rgba(214, 34, 72, 0.95));
+      display: none;
+    }
+
+    #fire-btn.active {
+      display: inline-block;
+    }
+
+    #jump-btn {
+      background: linear-gradient(135deg, rgba(56, 152, 255, 0.95), rgba(25, 103, 232, 0.95));
+    }
+
+    .hud-bottom {
+      position: fixed;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 24, 38, 0.68);
+      backdrop-filter: blur(8px);
+      color: #eef6ff;
+      padding: 5px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 11px;
+      z-index: 14;
+      white-space: nowrap;
+      pointer-events: none;
+      display: none;
+    }
+
+    .hud-bottom.active {
+      display: block;
+    }
+
+    #toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(18, 28, 46, 0.9);
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 13px;
+      font-size: 13.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 25;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 결과/종료 모달 */
+    #end-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 14, 24, 0.68);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 35;
+    }
+
+    #end-modal.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      color: #142034;
+      width: min(92vw, 420px);
+      padding: 26px 22px;
+      border-radius: 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal-card h2 {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .modal-card p {
+      color: #52647d;
+      font-size: 13.5px;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .modal-stat-box {
+      background: #f1f6fc;
+      padding: 12px;
+      border-radius: 14px;
+    }
+
+    .modal-stat-box .label {
+      font-size: 11.5px;
+      color: #687a93;
+      margin-bottom: 4px;
+    }
+
+    .modal-stat-box .value {
+      font-size: 17px;
+      font-weight: 800;
+      color: #152238;
+    }
+
+    .modal-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .modal-btn {
+      padding: 12px;
+      border: none;
+      border-radius: 13px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .modal-btn.primary {
+      background: linear-gradient(135deg, #3898ff, #1967e8);
+      color: #fff;
+    }
+
+    .modal-btn.secondary {
+      background: #e6eef8;
+      color: #162338;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- 로비 화면 -->
+  <div id="lobby-screen">
+    <div class="lobby-top">
+      <div class="brand-title">
+        <div class="brand-badge">🎮</div>
+        <div>
+          <h1>BLOX ARCADE 3D</h1>
+          <p>로블록스 인기 장르 기반 4종 미니게임 허브 · 패드 스와이프 & 감도 조절 지원</p>
+        </div>
+      </div>
+      <div class="lobby-actions">
+        <span class="multi-badge" id="lobby-player-badge">👥 접속 인원: 1명</span>
+        <button class="chip-btn" id="lobby-settings-btn">🎯 시점 감도 / 최적화</button>
+      </div>
+    </div>
+
+    <div class="invite-bar">
+      <div class="invite-info">
+        <div class="invite-title">🌐 온라인 멀티플레이 초대 링크</div>
+        <div class="invite-sub" id="invite-status-text">초대 링크를 친구에게 보내면 같은 방에서 실시간 위치를 공유하며 함께 플레이할 수 있어요.</div>
+      </div>
+      <div class="invite-controls">
+        <span class="room-code-pill" id="room-code-display">방 코드: 로딩중...</span>
+        <button class="invite-btn" id="copy-invite-btn">🔗 초대 링크 복사</button>
+        <button class="invite-btn secondary" id="new-room-btn">🔄 새 방 만들기</button>
+      </div>
+    </div>
+
+    <div class="lobby-grid">
+      <!-- 1. 오비 파쿠르 -->
+      <div class="game-card">
+        <div>
+          <div class="card-top">
+            <div class="card-icon">🏃</div>
+            <span class="card-tag">OBBY · 5 STAGES</span>
+          </div>
+          <h2 style="margin-top:12px;">블록 런너 오비 (Obby)</h2>
+          <p>움직이는 발판, 용암 블록, 체크포인트, 2단 점프로 5개 스테이지 결승선에 도달하세요.</p>
+        </div>
+        <div>
+          <div class="card-meta">조작: 스틱/WASD 이동 · 점프(2단) · 화면 밀기 시점</div>
+          <button class="play-card-btn" data-game="obby" style="margin-top:10px;">오비 시작하기</button>
+        </div>
+      </div>
+
+      <!-- 2. 아레나 슈터 -->
+      <div class="game-card">
+        <div>
+          <div class="card-top">
+            <div class="card-icon">🔫</div>
+            <span class="card-tag">FPS / ARENA</span>
+          </div>
+          <h2 style="margin-top:12px;">블록스 아레나 슈터 (Arsenal/PF 스타일)</h2>
+          <p>엄폐물 사이를 누비며 다가오는 타겟 봇들을 처치하고 콤보 점수와 웨이브를 돌파하세요.</p>
+        </div>
+        <div>
+          <div class="card-meta">조작: 화면 밀기 조준 · 발사 버튼/클릭 사격 · 스틱 이동</div>
+          <button class="play-card-btn shooter" data-game="shooter" style="margin-top:10px;">슈터 시작하기</button>
+        </div>
+      </div>
+
+      <!-- 3. 레드 라이트 / 서바이벌 -->
+      <div class="game-card">
+        <div>
+          <div class="card-top">
+            <div class="card-icon">🚦</div>
+            <span class="card-tag">SURVIVAL</span>
+          </div>
+          <h2 style="margin-top:12px;">신호등 서바이벌 (Red Light, Green Light)</h2>
+          <p>초록불에 앞으로 질주하고, 빨간불이 켜지면 즉시 멈춰서 결승선까지 살아남으세요!</p>
+        </div>
+        <div>
+          <div class="card-meta">조작: 초록불에 스틱/WASD 전진 · 빨간불엔 완전 정지</div>
+          <button class="play-card-btn survival" data-game="survival" style="margin-top:10px;">서바이벌 시작하기</button>
+        </div>
+      </div>
+
+      <!-- 4. 코인 러시 시뮬레이터 -->
+      <div class="game-card">
+        <div>
+          <div class="card-top">
+            <div class="card-icon">💎</div>
+            <span class="card-tag">SIMULATOR · 60S</span>
+          </div>
+          <h2 style="margin-top:12px;">젬 & 코인 시뮬레이터 (Simulator)</h2>
+          <p>60초 동안 황금 코인과 레인보우 젬을 쓸어 담고, 자석 오라 범위 업그레이드로 기록을 세우세요.</p>
+        </div>
+        <div>
+          <div class="card-meta">조작: 스틱/WASD 이동 · 자석 범위 자동 수집 & 업그레이드</div>
+          <button class="play-card-btn sim" data-game="simulator" style="margin-top:10px;">시뮬레이터 시작하기</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lobby-footer">
+      <span>💡 팁: 렉이 느껴지면 설정에서 <b>저사양 모드(DPR 1.0)</b>를 켜면 프레임이 더 부드러워집니다.</span>
+      <span id="best-record-summary">최고 기록이 자동으로 저장됩니다.</span>
+    </div>
+  </div>
+
+  <!-- 인게임 상단 HUD -->
+  <div class="hud-top" id="game-hud">
+    <div class="stat-group" id="stat-pills"></div>
+    <div class="btn-group">
+      <button class="hud-btn" id="cam-view-btn">👁️ 3인칭</button>
+      <button class="hud-btn" id="ingame-invite-btn">🔗 초대</button>
+      <button class="hud-btn" id="ingame-settings-btn">🎯 감도</button>
+      <button class="hud-btn" id="ingame-reset-btn">🔁 다시</button>
+      <button class="hud-btn" id="back-lobby-btn">🏠 로비</button>
+    </div>
+  </div>
+
+  <!-- 감도 & 성능 최적화 설정 패널 -->
+  <div id="settings-panel">
+    <div class="setting-block">
+      <div class="setting-label">
+        <span>🎯 시점 회전 감도</span>
+        <span class="accent" id="sens-label">1.0x</span>
+      </div>
+      <input type="range" id="sens-slider" min="0.2" max="2.5" step="0.1" value="1.0" />
+      <div class="preset-row">
+        <button class="preset-btn sens-preset" data-val="0.6">낮음 0.6x</button>
+        <button class="preset-btn sens-preset active" data-val="1.0">보통 1.0x</button>
+        <button class="preset-btn sens-preset" data-val="1.7">높음 1.7x</button>
+      </div>
+    </div>
+
+    <div class="setting-block">
+      <div class="setting-label">
+        <span>⚡ 프레임 최적화(해상도 스케일)</span>
+        <span class="accent" id="perf-label">자동</span>
+      </div>
+      <div class="preset-row">
+        <button class="preset-btn perf-preset active" data-mode="auto">자동</button>
+        <button class="preset-btn perf-preset" data-mode="high">고화질</button>
+        <button class="preset-btn perf-preset" data-mode="eco">저사양(빠름)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="crosshair"></div>
+  <div id="toast">알림</div>
+
+  <!-- 패드/터치 조이스틱 & 액션 버튼 -->
+  <div class="touch-controls" id="touch-controls">
+    <div id="joystick-zone">
+      <div id="joystick-knob"></div>
+    </div>
+    <div class="action-pad">
+      <button class="pad-btn" id="fire-btn">발사<br />🔫</button>
+      <button class="pad-btn" id="jump-btn">점프<br />2단</button>
+    </div>
+  </div>
+
+  <div class="hud-bottom" id="hud-guide"></div>
+
+  <!-- 게임 종료/클리어 모달 -->
+  <div id="end-modal">
+    <div class="modal-card">
+      <h2 id="end-title">게임 종료</h2>
+      <p id="end-desc">결과를 확인해 보세요.</p>
+      <div class="modal-stats">
+        <div class="modal-stat-box">
+          <div class="label" id="stat1-label">기록</div>
+          <div class="value" id="stat1-val">0</div>
+        </div>
+        <div class="modal-stat-box">
+          <div class="label" id="stat2-label">점수</div>
+          <div class="value" id="stat2-val">0</div>
+        </div>
+      </div>
+      <div class="modal-btns">
+        <button class="modal-btn secondary" id="modal-lobby-btn">로비로</button>
+        <button class="modal-btn primary" id="modal-retry-btn">다시 하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // --- 공용 Three.js 씬 및 렌더러 (재사용으로 메모리/렉 방지) ---
+    const canvas = document.getElementById('game-canvas');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#7cc7ff');
+    scene.fog = new THREE.FogExp2('#7cc7ff', 0.006);
+
+    const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 320);
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+
+    const hemiLight = new THREE.HemisphereLight('#ffffff', '#4a6b8c', 0.95);
+    hemiLight.position.set(0, 50, 0);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight('#fff8e7', 1.4);
+    dirLight.position.set(24, 42, 20);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 4;
+    dirLight.shadow.camera.far = 140;
+    const shadowExtent = 48;
+    dirLight.shadow.camera.left = -shadowExtent;
+    dirLight.shadow.camera.right = shadowExtent;
+    dirLight.shadow.camera.top = shadowExtent;
+    dirLight.shadow.camera.bottom = -shadowExtent;
+    dirLight.shadow.bias = -0.0006;
+    scene.add(dirLight);
+
+    const modeGroup = new THREE.Group();
+    scene.add(modeGroup);
+
+    // --- 공유 지오메트리/머티리얼 캐시 (드로우콜 & GC 부하 감소) ---
+    const sharedGeo = {
+      box: new THREE.BoxGeometry(1, 1, 1),
+      cylinder: new THREE.CylinderGeometry(0.65, 0.65, 0.18, 14),
+      octa: new THREE.OctahedronGeometry(0.55, 0),
+      bullet: new THREE.SphereGeometry(0.18, 8, 8)
+    };
+    sharedGeo.cylinder.rotateZ(Math.PI / 2);
+
+    // --- 로블록스 스타일 캐릭터 빌더 ---
+    function createCharacterMesh(bodyColor = '#2b7de9', pantsColor = '#47b357', headColor = '#ffd43b') {
+      const root = new THREE.Group();
+      const torsoMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.45 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.5 });
+      const headMat = new THREE.MeshStandardMaterial({ color: headColor, roughness: 0.35 });
+      const faceMat = new THREE.MeshStandardMaterial({ color: '#171e29', roughness: 0.2 });
+
+      const torso = new THREE.Mesh(sharedGeo.box, torsoMat);
+      torso.scale.set(1.1, 1.2, 0.6);
+      torso.position.y = 1.65;
+      torso.castShadow = true;
+      root.add(torso);
+
+      const head = new THREE.Mesh(sharedGeo.box, headMat);
+      head.scale.set(0.95, 0.95, 0.95);
+      head.position.y = 2.75;
+      head.castShadow = true;
+      root.add(head);
+
+      const eyeL = new THREE.Mesh(sharedGeo.box, faceMat);
+      eyeL.scale.set(0.12, 0.18, 0.06);
+      eyeL.position.set(-0.2, 2.82, 0.48);
+      const eyeR = new THREE.Mesh(sharedGeo.box, faceMat);
+      eyeR.scale.set(0.12, 0.18, 0.06);
+      eyeR.position.set(0.2, 2.82, 0.48);
+      const mouth = new THREE.Mesh(sharedGeo.box, faceMat);
+      mouth.scale.set(0.44, 0.09, 0.06);
+      mouth.position.set(0, 2.56, 0.48);
+      root.add(eyeL, eyeR, mouth);
+
+      const armLPivot = new THREE.Group();
+      armLPivot.position.set(-0.82, 2.15, 0);
+      const armL = new THREE.Mesh(sharedGeo.box, torsoMat);
+      armL.scale.set(0.48, 1.15, 0.52);
+      armL.position.y = -0.48;
+      armL.castShadow = true;
+      armLPivot.add(armL);
+
+      const armRPivot = new THREE.Group();
+      armRPivot.position.set(0.82, 2.15, 0);
+      const armR = new THREE.Mesh(sharedGeo.box, torsoMat);
+      armR.scale.set(0.48, 1.15, 0.52);
+      armR.position.y = -0.48;
+      armR.castShadow = true;
+      armRPivot.add(armR);
+
+      const legLPivot = new THREE.Group();
+      legLPivot.position.set(-0.28, 1.05, 0);
+      const legL = new THREE.Mesh(sharedGeo.box, pantsMat);
+      legL.scale.set(0.5, 1.05, 0.56);
+      legL.position.y = -0.52;
+      legL.castShadow = true;
+      legLPivot.add(legL);
+
+      const legRPivot = new THREE.Group();
+      legRPivot.position.set(0.28, 1.05, 0);
+      const legR = new THREE.Mesh(sharedGeo.box, pantsMat);
+      legR.scale.set(0.5, 1.05, 0.56);
+      legR.position.y = -0.52;
+      legR.castShadow = true;
+      legRPivot.add(legR);
+
+      root.add(armLPivot, armRPivot, legLPivot, legRPivot);
+      return { root, armLPivot, armRPivot, legLPivot, legRPivot };
+    }
+
+    function animateCharacterLimbs(charRig, isGrounded, speed, elapsed, dt) {
+      if (!isGrounded) {
+        charRig.armLPivot.rotation.x = THREE.MathUtils.lerp(charRig.armLPivot.rotation.x, -0.8, 12 * dt);
+        charRig.armRPivot.rotation.x = THREE.MathUtils.lerp(charRig.armRPivot.rotation.x, -0.8, 12 * dt);
+        charRig.legLPivot.rotation.x = THREE.MathUtils.lerp(charRig.legLPivot.rotation.x, 0.45, 12 * dt);
+        charRig.legRPivot.rotation.x = THREE.MathUtils.lerp(charRig.legRPivot.rotation.x, -0.35, 12 * dt);
+      } else if (speed > 0.6) {
+        const swing = Math.sin(elapsed * 14) * 0.72;
+        charRig.legLPivot.rotation.x = swing;
+        charRig.legRPivot.rotation.x = -swing;
+        charRig.armLPivot.rotation.x = -swing * 0.75;
+        charRig.armRPivot.rotation.x = swing * 0.75;
+      } else {
+        charRig.legLPivot.rotation.x = THREE.MathUtils.lerp(charRig.legLPivot.rotation.x, 0, 12 * dt);
+        charRig.legRPivot.rotation.x = THREE.MathUtils.lerp(charRig.legRPivot.rotation.x, 0, 12 * dt);
+        charRig.armLPivot.rotation.x = THREE.MathUtils.lerp(charRig.armLPivot.rotation.x, 0, 12 * dt);
+        charRig.armRPivot.rotation.x = THREE.MathUtils.lerp(charRig.armRPivot.rotation.x, 0, 12 * dt);
+      }
+    }
+
+    // --- UI 엘리먼트 참조 ---
+    const lobbyScreen = document.getElementById('lobby-screen');
+    const gameHud = document.getElementById('game-hud');
+    const statPills = document.getElementById('stat-pills');
+    const touchControls = document.getElementById('touch-controls');
+    const hudGuide = document.getElementById('hud-guide');
+    const crosshair = document.getElementById('crosshair');
+    const fireBtn = document.getElementById('fire-btn');
+    const jumpBtn = document.getElementById('jump-btn');
+    const toastEl = document.getElementById('toast');
+    const endModal = document.getElementById('end-modal');
+
+    const settingsPanel = document.getElementById('settings-panel');
+    const sensSlider = document.getElementById('sens-slider');
+    const sensLabel = document.getElementById('sens-label');
+    const perfLabel = document.getElementById('perf-label');
+
+    // --- 감도 및 성능 설정 ---
+    let camSensitivity = THREE.MathUtils.clamp(parseFloat(localStorage.getItem('blox_hub_sens') || '1.0'), 0.2, 2.5);
+    let perfMode = localStorage.getItem('blox_hub_perf') || 'auto';
+
+    function applySensitivity(val) {
+      camSensitivity = THREE.MathUtils.clamp(Number(val), 0.2, 2.5);
+      sensSlider.value = camSensitivity.toFixed(1);
+      sensLabel.textContent = `${camSensitivity.toFixed(1)}x`;
+      localStorage.setItem('blox_hub_sens', camSensitivity.toFixed(1));
+      document.querySelectorAll('.sens-preset').forEach(b => {
+        b.classList.toggle('active', Math.abs(parseFloat(b.dataset.val) - camSensitivity) < 0.06);
+      });
+    }
+
+    function applyPerformanceMode(mode) {
+      perfMode = ['auto', 'high', 'eco'].includes(mode) ? mode : 'auto';
+      localStorage.setItem('blox_hub_perf', perfMode);
+      const labelMap = { auto: '자동', high: '고화질', eco: '저사양(빠름)' };
+      perfLabel.textContent = labelMap[perfMode];
+
+      if (perfMode === 'eco') {
+        renderer.setPixelRatio(1);
+        renderer.shadowMap.enabled = false;
+      } else if (perfMode === 'high') {
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+      } else {
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+        renderer.shadowMap.enabled = true;
+      }
+      renderer.shadowMap.needsUpdate = true;
+
+      document.querySelectorAll('.perf-preset').forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === perfMode);
+      });
+    }
+
+    applySensitivity(camSensitivity);
+    applyPerformanceMode(perfMode);
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
+    }
+
+    function openEndModal(title, desc, s1Label, s1Val, s2Label, s2Val) {
+      document.getElementById('end-title').textContent = title;
+      document.getElementById('end-desc').textContent = desc;
+      document.getElementById('stat1-label').textContent = s1Label;
+      document.getElementById('stat1-val').textContent = s1Val;
+      document.getElementById('stat2-label').textContent = s2Label;
+      document.getElementById('stat2-val').textContent = s2Val;
+      endModal.classList.add('active');
+    }
+
+    // --- 공용 입력 상태 (조이스틱 + 키보드 + 화면 밀기 카메라 + 1인칭/3인칭 + 온라인 멀티) ---
+    let activeGame = null;
+    let isGameEnded = false;
+    let isFirstPerson = false;
+
+    const camViewBtn = document.getElementById('cam-view-btn');
+    function updateCamViewButton() {
+      if (!camViewBtn) return;
+      camViewBtn.textContent = isFirstPerson ? '👁️ 1인칭' : '👁️ 3인칭';
+    }
+    function toggleCameraPerspective() {
+      isFirstPerson = !isFirstPerson;
+      updateCamViewButton();
+      if (activeGame === 'obby' && obby.char) {
+        obby.char.root.visible = !isFirstPerson;
+      } else if (activeGame === 'survival' && survival.char) {
+        survival.char.root.visible = !isFirstPerson;
+      } else if (activeGame === 'simulator' && sim.char) {
+        sim.char.root.visible = !isFirstPerson;
+      }
+      showToast(isFirstPerson ? '👁️ 1인칭 시점으로 전환했습니다' : '👁️ 3인칭 시점으로 전환했습니다');
+    }
+    camViewBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleCameraPerspective();
+    });
+
+    // 온라인 멀티플레이 (같은 기기 탭/창 간 BroadcastChannel + URL 방 코드 공유/초대)
+    function getOrCreateRoomCode() {
+      const hash = window.location.hash || '';
+      const match = hash.match(/room=([A-Za-z0-9_-]{4,16})/);
+      if (match && match[1]) return match[1].toUpperCase();
+      const generated = 'BLX-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+      history.replaceState(null, '', '#room=' + generated);
+      return generated;
+    }
+
+    let roomCode = getOrCreateRoomCode();
+    const peerId = 'P-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+    const peerNick = '플레이어_' + peerId.slice(-4);
+    let netChannel = null;
+    const remotePlayers = new Map(); // peerId -> { rig, nameTag, pos, yaw, mode, lastSeen, speed, grounded }
+
+    function makeNameSprite(labelText) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 64;
+      const g = c.getContext('2d');
+      g.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      g.beginPath();
+      g.roundRect(12, 10, 232, 44, 14);
+      g.fill();
+      g.strokeStyle = 'rgba(105, 226, 255, 0.65)';
+      g.lineWidth = 3;
+      g.stroke();
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 22px sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(labelText, 128, 33);
+
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(2.8, 0.7, 1);
+      sprite.position.set(0, 3.65, 0);
+      return sprite;
+    }
+
+    function ensureRemoteRig(id, nick) {
+      let entry = remotePlayers.get(id);
+      if (!entry) {
+        const rig = createCharacterMesh('#ff922b', '#20c997', '#ffe066');
+        const tag = makeNameSprite(nick || id);
+        rig.root.add(tag);
+        modeGroup.add(rig.root);
+        entry = {
+          rig,
+          tag,
+          pos: new THREE.Vector3(0, 0, 0),
+          yaw: 0,
+          mode: activeGame || 'obby',
+          lastSeen: performance.now(),
+          speed: 0,
+          grounded: true
+        };
+        remotePlayers.set(id, entry);
+      } else if (!entry.rig.root.parent && activeGame) {
+        modeGroup.add(entry.rig.root);
+      }
+      entry.lastSeen = performance.now();
+      return entry;
+    }
+
+    function clearRemoteRigsFromModeGroup() {
+      for (const entry of remotePlayers.values()) {
+        if (entry.rig.root.parent === modeGroup) {
+          modeGroup.remove(entry.rig.root);
+        }
+      }
+    }
+
+    function refreshRoomUI() {
+      const codeEl = document.getElementById('room-code-display');
+      const badgeEl = document.getElementById('lobby-player-badge');
+      const statusEl = document.getElementById('invite-status-text');
+      const now = performance.now();
+      let activeCount = 1;
+      for (const [id, p] of remotePlayers.entries()) {
+        if (now - p.lastSeen > 5000) {
+          if (p.rig.root.parent) p.rig.root.parent.remove(p.rig.root);
+          remotePlayers.delete(id);
+        } else if (p.mode === (activeGame || p.mode)) {
+          activeCount++;
+        }
+      }
+      if (codeEl) codeEl.textContent = `방 코드: ${roomCode}`;
+      if (badgeEl) badgeEl.textContent = `👥 접속 인원: ${activeCount}명`;
+      if (statusEl) {
+        statusEl.textContent = activeCount > 1
+          ? `현재 ${activeCount}명이 ${roomCode} 방에서 함께 접속 중입니다!`
+          : `초대 링크를 친구에게 보내면 같은 방(${roomCode})에서 실시간 위치를 공유하며 함께 플레이할 수 있어요.`;
+      }
+    }
+
+    function connectRoomChannel() {
+      if (netChannel) {
+        try { netChannel.close(); } catch (_) {}
+      }
+      remotePlayers.clear();
+      if ('BroadcastChannel' in window) {
+        netChannel = new BroadcastChannel('blox_arcade_room_' + roomCode);
+        netChannel.onmessage = (ev) => {
+          const msg = ev.data;
+          if (!msg || msg.peerId === peerId || msg.roomCode !== roomCode) return;
+          if (msg.type === 'state') {
+            const entry = ensureRemoteRig(msg.peerId, msg.nick);
+            const prevX = entry.pos.x;
+            const prevZ = entry.pos.z;
+            entry.pos.set(msg.x, msg.y, msg.z);
+            entry.yaw = msg.yaw;
+            entry.mode = msg.mode;
+            entry.grounded = msg.grounded !== false;
+            entry.speed = Math.hypot(entry.pos.x - prevX, entry.pos.z - prevZ) * 18;
+            refreshRoomUI();
+          } else if (msg.type === 'bye') {
+            const existing = remotePlayers.get(msg.peerId);
+            if (existing && existing.rig.root.parent) existing.rig.root.parent.remove(existing.rig.root);
+            remotePlayers.delete(msg.peerId);
+            refreshRoomUI();
+          }
+        };
+      }
+      refreshRoomUI();
+    }
+
+    function getCurrentPlayerPose() {
+      if (activeGame === 'obby') return { pos: obby.pos, yaw: obby.yaw, grounded: obby.grounded };
+      if (activeGame === 'shooter') return { pos: new THREE.Vector3(shooter.pos.x, shooter.pos.y - 2.2, shooter.pos.z), yaw: camYaw, grounded: shooter.grounded };
+      if (activeGame === 'survival') return { pos: survival.pos, yaw: survival.yaw, grounded: true };
+      if (activeGame === 'simulator') return { pos: sim.pos, yaw: sim.yaw, grounded: true };
+      return { pos: new THREE.Vector3(0, 0, 0), yaw: 0, grounded: true };
+    }
+
+    function broadcastPlayerState() {
+      if (!netChannel) return;
+      const pose = getCurrentPlayerPose();
+      netChannel.postMessage({
+        type: 'state',
+        roomCode,
+        peerId,
+        nick: peerNick,
+        mode: activeGame || 'lobby',
+        x: pose.pos.x,
+        y: pose.pos.y,
+        z: pose.pos.z,
+        yaw: pose.yaw,
+        grounded: pose.grounded
+      });
+    }
+
+    function updateRemotePlayers(dt, elapsed) {
+      if (!activeGame) return;
+      const now = performance.now();
+      for (const [id, entry] of remotePlayers.entries()) {
+        if (now - entry.lastSeen > 5000) {
+          if (entry.rig.root.parent) entry.rig.root.parent.remove(entry.rig.root);
+          remotePlayers.delete(id);
+          continue;
+        }
+        const sameMode = entry.mode === activeGame;
+        entry.rig.root.visible = sameMode;
+        if (!sameMode) continue;
+        if (!entry.rig.root.parent) modeGroup.add(entry.rig.root);
+        entry.rig.root.position.lerp(entry.pos, Math.min(1, 14 * dt));
+        entry.rig.root.rotation.y = entry.yaw;
+        animateCharacterLimbs(entry.rig, entry.grounded, entry.speed, elapsed, dt);
+        entry.speed = THREE.MathUtils.lerp(entry.speed, 0, Math.min(1, 8 * dt));
+      }
+    }
+
+    function applyCameraPerspective(targetVec, thirdPersonDist, firstPersonEyeY) {
+      if (isFirstPerson) {
+        const eyePos = new THREE.Vector3(targetVec.x, firstPersonEyeY, targetVec.z);
+        camera.position.copy(eyePos);
+        const lookDir = new THREE.Vector3(
+          -Math.sin(camYaw) * Math.cos(camPitch),
+          Math.sin(camPitch),
+          -Math.cos(camYaw) * Math.cos(camPitch)
+        );
+        camera.lookAt(eyePos.clone().add(lookDir));
+      } else {
+        const hDist = Math.cos(camPitch) * thirdPersonDist;
+        const vDist = Math.sin(camPitch) * thirdPersonDist;
+        camera.position.lerp(
+          new THREE.Vector3(
+            targetVec.x + Math.sin(camYaw) * hDist,
+            targetVec.y + vDist,
+            targetVec.z + Math.cos(camYaw) * hDist
+          ),
+          0.22
+        );
+        camera.lookAt(targetVec);
+      }
+    }
+
+    async function copyInviteLink() {
+      const shareUrl = `${window.location.origin}${window.location.pathname}#room=${roomCode}`;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(shareUrl);
+        } else {
+          const inp = document.createElement('input');
+          inp.value = shareUrl;
+          document.body.appendChild(inp);
+          inp.select();
+          document.execCommand('copy');
+          document.body.removeChild(inp);
+        }
+        showToast(`🔗 초대 링크 복사 완료! (${roomCode})`);
+      } catch (_) {
+        showToast(`방 코드: ${roomCode} (주소창 링크를 복사해 공유하세요)`);
+      }
+    }
+
+    function createNewRoom() {
+      roomCode = 'BLX-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+      history.replaceState(null, '', '#room=' + roomCode);
+      connectRoomChannel();
+      showToast(`🔄 새 멀티플레이 방 생성됨 (${roomCode})`);
+    }
+
+    window.addEventListener('hashchange', () => {
+      const nextCode = getOrCreateRoomCode();
+      if (nextCode !== roomCode) {
+        roomCode = nextCode;
+        connectRoomChannel();
+        showToast(`👥 초대 방(${roomCode})에 접속했습니다`);
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (netChannel) {
+        try { netChannel.postMessage({ type: 'bye', roomCode, peerId }); } catch (_) {}
+      }
+    });
+
+    let camYaw = 0;
+    let camPitch = 0.34;
+    let lookPointerId = null;
+    let prevLookPointer = { x: 0, y: 0 };
+    let lookMovedDist = 0;
+
+    let joyPointerId = null;
+    let joyVec = { x: 0, y: 0 };
+    const keys = {};
+
+    const joystickZone = document.getElementById('joystick-zone');
+    const joystickKnob = document.getElementById('joystick-knob');
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joystickZone.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const maxR = rect.width * 0.36;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const d = Math.hypot(dx, dy);
+      if (d > maxR) {
+        dx = (dx / d) * maxR;
+        dy = (dy / d) * maxR;
+      }
+      joystickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      joyVec.x = dx / maxR;
+      joyVec.y = dy / maxR;
+    }
+
+    function resetJoystick() {
+      joyPointerId = null;
+      joyVec.x = 0;
+      joyVec.y = 0;
+      joystickKnob.style.transform = 'translate(-50%, -50%)';
+    }
+
+    joystickZone.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      try { joystickZone.setPointerCapture(e.pointerId); } catch (_) {}
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joystickZone.addEventListener('pointermove', (e) => {
+      e.stopPropagation();
+      if (e.pointerId === joyPointerId) updateJoystick(e.clientX, e.clientY);
+    });
+    joystickZone.addEventListener('pointerup', (e) => {
+      e.stopPropagation();
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
+    joystickZone.addEventListener('pointercancel', (e) => {
+      e.stopPropagation();
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      settingsPanel.classList.remove('open');
+      if (!activeGame || isGameEnded || lookPointerId !== null) return;
+      lookPointerId = e.pointerId;
+      prevLookPointer = { x: e.clientX, y: e.clientY };
+      lookMovedDist = 0;
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== lookPointerId) return;
+      const dx = e.clientX - prevLookPointer.x;
+      const dy = e.clientY - prevLookPointer.y;
+      prevLookPointer = { x: e.clientX, y: e.clientY };
+      lookMovedDist += Math.hypot(dx, dy);
+
+      const speed = 0.0068 * camSensitivity;
+      camYaw -= dx * speed;
+      const pitchMin = (activeGame === 'shooter' || isFirstPerson) ? -0.75 : 0.08;
+      const pitchMax = (activeGame === 'shooter' || isFirstPerson) ? 0.85 : 1.15;
+      camPitch = THREE.MathUtils.clamp(camPitch - dy * speed * 0.85, pitchMin, pitchMax);
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (e.pointerId === lookPointerId) {
+        if (activeGame === 'shooter' && lookMovedDist < 10 && !isGameEnded) {
+          shootBullet();
+        }
+        lookPointerId = null;
+      }
+    });
+
+    canvas.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === lookPointerId) lookPointerId = null;
+    });
+
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (!activeGame || isGameEnded) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        handleJumpAction();
+      }
+      if (e.code === 'KeyF' && activeGame === 'shooter') {
+        shootBullet();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    jumpBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      handleJumpAction();
+    });
+
+    fireBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      shootBullet();
+    });
+
+    function clearSceneMode() {
+      while (modeGroup.children.length > 0) {
+        modeGroup.remove(modeGroup.children[0]);
+      }
+    }
+
+    // =========================================================
+    // 1. OBBY (블록 런너 오비)
+    // =========================================================
+    const obby = {
+      platforms: [],
+      checkpoints: [],
+      coins: [],
+      goal: null,
+      char: null,
+      spawn: new THREE.Vector3(0, 0.7, 0),
+      pos: new THREE.Vector3(0, 0.7, 0),
+      vel: new THREE.Vector3(),
+      yaw: 0,
+      grounded: false,
+      jumps: 2,
+      stage: 1,
+      coinsCount: 0,
+      time: 0
+    };
+
+    function initObby() {
+      clearSceneMode();
+      scene.background = new THREE.Color('#7cc7ff');
+      scene.fog = new THREE.FogExp2('#7cc7ff', 0.0065);
+      isGameEnded = false;
+      camYaw = 0;
+      camPitch = 0.34;
+
+      obby.platforms = [];
+      obby.checkpoints = [];
+      obby.coins = [];
+      obby.goal = null;
+      obby.spawn.set(0, 0.7, 0);
+      obby.pos.copy(obby.spawn);
+      obby.vel.set(0, 0, 0);
+      obby.yaw = 0;
+      obby.grounded = false;
+      obby.jumps = 2;
+      obby.stage = 1;
+      obby.coinsCount = 0;
+      obby.time = 0;
+
+      const grid = new THREE.GridHelper(240, 120, 0xffffff, 0xffffff);
+      grid.position.set(0, -14, -45);
+      grid.material.transparent = true;
+      grid.material.opacity = 0.2;
+      modeGroup.add(grid);
+
+      obby.char = createCharacterMesh('#2b7de9', '#47b357', '#ffd43b');
+      modeGroup.add(obby.char.root);
+
+      const addPlat = (x, y, z, w, h, d, color, type = 'normal', range = 0, speed = 2, phase = 0, stage = 1) => {
+        const mat = new THREE.MeshStandardMaterial({
+          color,
+          roughness: type === 'lava' ? 0.25 : 0.5,
+          emissive: type === 'lava' ? '#ff2a00' : (type === 'goal' ? '#ffd43b' : '#000000'),
+          emissiveIntensity: type === 'lava' ? 0.35 : (type === 'goal' ? 0.22 : 0)
+        });
+        const mesh = new THREE.Mesh(sharedGeo.box, mat);
+        mesh.scale.set(w, h, d);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        modeGroup.add(mesh);
+
+        const p = { mesh, bx: x, by: y, bz: z, px: x, py: y, pz: z, w, h, d, type, range, speed, phase, stage };
+        obby.platforms.push(p);
+
+        if (type === 'checkpoint') {
+          const flagMat = new THREE.MeshStandardMaterial({ color: '#ff6b6b', roughness: 0.4 });
+          const flag = new THREE.Mesh(sharedGeo.box, flagMat);
+          flag.scale.set(1.1, 0.65, 0.14);
+          flag.position.set(0, h * 0.5 + 1.8, 0);
+          mesh.add(flag);
+          obby.checkpoints.push({ stage, x, y: y + h * 0.5, z, flagMat, done: false });
+        }
+        if (type === 'goal') {
+          obby.goal = { x, y: y + h * 0.5, z, mesh };
+        }
+      };
+
+      const addCoin = (x, y, z) => {
+        const mat = new THREE.MeshStandardMaterial({ color: '#ffd43b', roughness: 0.25, emissive: '#ff9900', emissiveIntensity: 0.22 });
+        const m = new THREE.Mesh(sharedGeo.cylinder, mat);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        modeGroup.add(m);
+        obby.coins.push({ mesh: m, baseY: y, taken: false, phase: Math.random() * 6.28 });
+      };
+
+      addPlat(0, 0, 0, 9, 1.4, 9, '#58cc02', 'normal', 0, 0, 0, 1);
+      addPlat(0, 0.6, -9, 5, 1.2, 5, '#4dabf7', 'normal', 0, 0, 0, 1);
+      addCoin(0, 2.2, -9);
+      addPlat(0, 1.4, -17.5, 5, 1.2, 5, '#4dabf7', 'normal', 0, 0, 0, 1);
+      addCoin(0, 3.0, -17.5);
+      addPlat(0, 2.0, -26.5, 7, 1.4, 7, '#ff922b', 'checkpoint', 0, 0, 0, 2);
+
+      addPlat(-6, 2.4, -34, 4.5, 1.1, 4.5, '#fa5252', 'lava', 0, 0, 0, 2);
+      addPlat(0, 2.6, -36, 4.6, 1.1, 4.6, '#845ef7', 'moveX', 5.2, 2.1, 0, 2);
+      addCoin(0, 4.4, -36);
+      addPlat(0, 3.2, -46, 4.6, 1.1, 4.6, '#845ef7', 'moveX', 5.2, 2.1, 1.6, 2);
+      addCoin(0, 5.0, -46);
+      addPlat(0, 3.6, -55.5, 7, 1.4, 7, '#ff922b', 'checkpoint', 0, 0, 0, 3);
+
+      addPlat(-3.5, 4.5, -63.5, 3.6, 1.0, 5.5, '#38d9a9', 'normal', 0, 0, 0, 3);
+      addPlat(3.5, 5.4, -70.5, 3.6, 1.0, 5.5, '#38d9a9', 'normal', 0, 0, 0, 3);
+      addCoin(3.5, 7.1, -70.5);
+      addPlat(0, 6.3, -78, 4.2, 1.0, 4.2, '#fa5252', 'lava', 0, 0, 0, 3);
+      addPlat(0, 6.6, -85.5, 7, 1.4, 7, '#ff922b', 'checkpoint', 0, 0, 0, 4);
+
+      addPlat(0, 7.2, -94, 4.8, 1.1, 4.8, '#339af0', 'moveZ', 3.5, 2.3, 0, 4);
+      addCoin(0, 9.0, -94);
+      addPlat(0, 8.0, -105, 4.8, 1.1, 4.8, '#339af0', 'moveZ', 3.5, 2.3, 2.1, 4);
+      addCoin(0, 9.8, -105);
+      addPlat(0, 8.6, -115, 7, 1.4, 7, '#ff922b', 'checkpoint', 0, 0, 0, 5);
+
+      addPlat(-4.5, 9.5, -123, 4.2, 1.0, 4.2, '#f06595', 'normal', 0, 0, 0, 5);
+      addCoin(-4.5, 11.2, -123);
+      addPlat(4.5, 10.5, -130.5, 4.2, 1.0, 4.2, '#f06595', 'normal', 0, 0, 0, 5);
+      addCoin(4.5, 12.2, -130.5);
+      addPlat(0, 11.4, -140.5, 10, 1.6, 10, '#ffd43b', 'goal', 0, 0, 0, 5);
+    }
+
+    function updateObby(dt, elapsed) {
+      if (!isGameEnded) obby.time += dt;
+
+      for (const p of obby.platforms) {
+        p.px = p.mesh.position.x;
+        p.py = p.mesh.position.y;
+        p.pz = p.mesh.position.z;
+        if (p.type === 'moveX') p.mesh.position.x = p.bx + Math.sin(elapsed * p.speed + p.phase) * p.range;
+        if (p.type === 'moveZ') p.mesh.position.z = p.bz + Math.sin(elapsed * p.speed + p.phase) * p.range;
+      }
+
+      let fIn = -joyVec.y + ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0) - ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0);
+      let rIn = joyVec.x + ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
+
+      const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+      const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+      const dir = new THREE.Vector3().addScaledVector(fwd, fIn).addScaledVector(right, rIn);
+      const mag = Math.min(1, dir.length());
+      if (dir.lengthSq() > 0.0001) dir.normalize();
+
+      const targetSpd = 10.5 * (mag > 0.15 ? mag : 0);
+      const acc = obby.grounded ? 18 : 9;
+      obby.vel.x = THREE.MathUtils.lerp(obby.vel.x, dir.x * targetSpd, Math.min(1, acc * dt));
+      obby.vel.z = THREE.MathUtils.lerp(obby.vel.z, dir.z * targetSpd, Math.min(1, acc * dt));
+      obby.vel.y -= 29 * dt;
+
+      const prevY = obby.pos.y;
+      obby.pos.x += obby.vel.x * dt;
+      obby.pos.y += obby.vel.y * dt;
+      obby.pos.z += obby.vel.z * dt;
+      obby.grounded = false;
+
+      let standPlat = null;
+      for (const p of obby.platforms) {
+        const px = p.mesh.position.x;
+        const py = p.mesh.position.y;
+        const pz = p.mesh.position.z;
+        const topY = py + p.h * 0.5;
+        const prevTopY = p.py + p.h * 0.5;
+        if (Math.abs(obby.pos.x - px) <= p.w * 0.5 + 0.38 &&
+            Math.abs(obby.pos.z - pz) <= p.d * 0.5 + 0.38 &&
+            obby.vel.y <= 0 && prevY >= prevTopY - 0.35 && obby.pos.y <= topY + 0.08) {
+          if (p.type === 'lava') {
+            obby.pos.copy(obby.spawn);
+            obby.vel.set(0, 0, 0);
+            obby.jumps = 2;
+            showToast('🔥 용암에 닿았어요! 체크포인트 복귀');
+            return;
+          }
+          obby.pos.y = topY;
+          obby.vel.y = 0;
+          obby.grounded = true;
+          obby.jumps = 2;
+          standPlat = p;
+          break;
+        }
+      }
+
+      if (standPlat) {
+        obby.pos.x += standPlat.mesh.position.x - standPlat.px;
+        obby.pos.z += standPlat.mesh.position.z - standPlat.pz;
+      }
+
+      if (dir.lengthSq() > 0.01 && mag > 0.15) {
+        const targetYaw = Math.atan2(dir.x, dir.z);
+        let diff = targetYaw - obby.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        obby.yaw += diff * Math.min(1, 14 * dt);
+      }
+
+      obby.char.root.position.copy(obby.pos);
+      obby.char.root.rotation.y = obby.yaw;
+      animateCharacterLimbs(obby.char, obby.grounded, Math.hypot(obby.vel.x, obby.vel.z), elapsed, dt);
+
+      for (const cp of obby.checkpoints) {
+        if (!cp.done && Math.hypot(obby.pos.x - cp.x, obby.pos.z - cp.z) < 3.4 && Math.abs(obby.pos.y - cp.y) < 3.0) {
+          cp.done = true;
+          cp.flagMat.color.set('#40c057');
+          obby.spawn.set(cp.x, cp.y + 0.2, cp.z);
+          obby.stage = Math.max(obby.stage, cp.stage);
+          showToast(`🚩 체크포인트 저장! (스테이지 ${obby.stage})`);
+        }
+      }
+
+      for (const c of obby.coins) {
+        if (!c.taken) {
+          c.mesh.rotation.y = elapsed * 3.2 + c.phase;
+          c.mesh.position.y = c.baseY + Math.sin(elapsed * 3.5 + c.phase) * 0.16;
+          if (obby.pos.distanceToSquared(c.mesh.position) < 3.2) {
+            c.taken = true;
+            c.mesh.visible = false;
+            obby.coinsCount++;
+            showToast('🪙 코인 +1');
+          }
+        }
+      }
+
+      if (!isGameEnded && obby.goal) {
+        if (Math.hypot(obby.pos.x - obby.goal.x, obby.pos.z - obby.goal.z) < 3.0 && Math.abs(obby.pos.y - obby.goal.y) < 3.5) {
+          isGameEnded = true;
+          saveBest('obby_time', obby.time, true);
+          openEndModal('🎉 오비 코스 완주!', '5개 스테이지를 모두 클리어했어요!', '완주 시간', `${obby.time.toFixed(1)}s`, '획득 코인', `${obby.coinsCount}개`);
+        }
+      }
+
+      if (obby.pos.y < -12) {
+        obby.pos.copy(obby.spawn);
+        obby.vel.set(0, 0, 0);
+        obby.jumps = 2;
+        showToast('💨 떨어졌어요! 체크포인트 복귀');
+      }
+
+      if (obby.char) obby.char.root.visible = !isFirstPerson;
+      const target = new THREE.Vector3(obby.pos.x, obby.pos.y + 2.3, obby.pos.z);
+      applyCameraPerspective(target, 10.5, obby.pos.y + 2.75);
+
+      statPills.innerHTML = `
+        <div class="pill">🏁 스테이지 <span class="val">${obby.stage} / 5</span></div>
+        <div class="pill">🪙 코인 <span class="val">${obby.coinsCount}</span></div>
+        <div class="pill">⏱️ 시간 <span class="val">${obby.time.toFixed(1)}s</span></div>
+      `;
+    }
+
+    // =========================================================
+    // 2. SHOOTER (블록스 아레나 슈터)
+    // =========================================================
+    const shooter = {
+      pos: new THREE.Vector3(0, 2.2, 18),
+      vel: new THREE.Vector3(),
+      grounded: true,
+      hp: 100,
+      score: 0,
+      kills: 0,
+      wave: 1,
+      fireCooldown: 0,
+      enemies: [],
+      bullets: [],
+      coverBoxes: []
+    };
+
+    function spawnEnemyBot() {
+      const bot = createCharacterMesh('#ff4d6d', '#2b2d42', '#ffb703');
+      const angle = (Math.random() - 0.5) * Math.PI * 1.1;
+      const dist = 20 + Math.random() * 14;
+      bot.root.position.set(Math.sin(angle) * dist, 0, -Math.cos(angle) * dist);
+      modeGroup.add(bot.root);
+      shooter.enemies.push({
+        rig: bot,
+        hp: 40 + (shooter.wave - 1) * 15,
+        speed: 4.4 + Math.min(3.5, shooter.wave * 0.35),
+        phase: Math.random() * 6.28
+      });
+    }
+
+    function initShooter() {
+      clearSceneMode();
+      scene.background = new THREE.Color('#1a2639');
+      scene.fog = new THREE.FogExp2('#1a2639', 0.009);
+      isGameEnded = false;
+      camYaw = 0;
+      camPitch = 0.08;
+
+      shooter.pos.set(0, 2.2, 18);
+      shooter.vel.set(0, 0, 0);
+      shooter.grounded = true;
+      shooter.hp = 100;
+      shooter.score = 0;
+      shooter.kills = 0;
+      shooter.wave = 1;
+      shooter.fireCooldown = 0;
+      shooter.enemies = [];
+      shooter.bullets = [];
+      shooter.coverBoxes = [];
+
+      const floorMat = new THREE.MeshStandardMaterial({ color: '#2b3a55', roughness: 0.7 });
+      const floor = new THREE.Mesh(sharedGeo.box, floorMat);
+      floor.scale.set(56, 1, 56);
+      floor.position.set(0, -0.5, -4);
+      floor.receiveShadow = true;
+      modeGroup.add(floor);
+
+      const grid = new THREE.GridHelper(56, 28, 0x69e2ff, 0x3b5278);
+      grid.position.set(0, 0.01, -4);
+      modeGroup.add(grid);
+
+      const coverMat = new THREE.MeshStandardMaterial({ color: '#4c6ef5', roughness: 0.45 });
+      const coords = [
+        [-6, 1.2, 6, 4, 2.4, 1.5],
+        [6, 1.2, 6, 4, 2.4, 1.5],
+        [0, 1.6, -4, 5.5, 3.2, 1.6],
+        [-10, 1.4, -12, 4.5, 2.8, 1.5],
+        [10, 1.4, -12, 4.5, 2.8, 1.5]
+      ];
+      for (const [x, y, z, w, h, d] of coords) {
+        const m = new THREE.Mesh(sharedGeo.box, coverMat);
+        m.scale.set(w, h, d);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        modeGroup.add(m);
+        shooter.coverBoxes.push({ x, y, z, w, h, d });
+      }
+
+      for (let i = 0; i < 4; i++) spawnEnemyBot();
+    }
+
+    function shootBullet() {
+      if (activeGame !== 'shooter' || isGameEnded || shooter.fireCooldown > 0) return;
+      shooter.fireCooldown = 0.16;
+
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+
+      const mat = new THREE.MeshBasicMaterial({ color: '#ffe066' });
+      const bMesh = new THREE.Mesh(sharedGeo.bullet, mat);
+      bMesh.position.copy(camera.position).addScaledVector(dir, 1.1);
+      modeGroup.add(bMesh);
+
+      shooter.bullets.push({
+        mesh: bMesh,
+        vel: dir.multiplyScalar(58),
+        life: 1.2
+      });
+    }
+
+    function updateShooter(dt, elapsed) {
+      if (shooter.fireCooldown > 0) shooter.fireCooldown -= dt;
+
+      let fIn = -joyVec.y + ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0) - ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0);
+      let rIn = joyVec.x + ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
+
+      const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+      const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+      const move = new THREE.Vector3().addScaledVector(fwd, fIn).addScaledVector(right, rIn);
+      if (move.lengthSq() > 0.001) move.normalize();
+
+      shooter.vel.x = THREE.MathUtils.lerp(shooter.vel.x, move.x * 11.5, Math.min(1, 16 * dt));
+      shooter.vel.z = THREE.MathUtils.lerp(shooter.vel.z, move.z * 11.5, Math.min(1, 16 * dt));
+      shooter.vel.y -= 26 * dt;
+
+      shooter.pos.x = THREE.MathUtils.clamp(shooter.pos.x + shooter.vel.x * dt, -25, 25);
+      shooter.pos.z = THREE.MathUtils.clamp(shooter.pos.z + shooter.vel.z * dt, -29, 22);
+      shooter.pos.y += shooter.vel.y * dt;
+
+      if (shooter.pos.y <= 2.2) {
+        shooter.pos.y = 2.2;
+        shooter.vel.y = 0;
+        shooter.grounded = true;
+      }
+
+      camera.position.copy(shooter.pos);
+      const lookDir = new THREE.Vector3(
+        -Math.sin(camYaw) * Math.cos(camPitch),
+        Math.sin(camPitch),
+        -Math.cos(camYaw) * Math.cos(camPitch)
+      );
+      camera.lookAt(camera.position.clone().add(lookDir));
+
+      for (let i = shooter.bullets.length - 1; i >= 0; i--) {
+        const b = shooter.bullets[i];
+        b.life -= dt;
+        b.mesh.position.addScaledVector(b.vel, dt);
+
+        let hit = false;
+        for (let j = shooter.enemies.length - 1; j >= 0; j--) {
+          const e = shooter.enemies[j];
+          const botCenter = e.rig.root.position.clone().add(new THREE.Vector3(0, 1.8, 0));
+          if (b.mesh.position.distanceToSquared(botCenter) < 2.2) {
+            e.hp -= 25;
+            hit = true;
+            if (e.hp <= 0) {
+              modeGroup.remove(e.rig.root);
+              shooter.enemies.splice(j, 1);
+              shooter.kills++;
+              shooter.score += 100 * shooter.wave;
+              showToast(`🎯 봇 처치! (+${100 * shooter.wave})`);
+            }
+            break;
+          }
+        }
+
+        if (hit || b.life <= 0) {
+          modeGroup.remove(b.mesh);
+          shooter.bullets.splice(i, 1);
+        }
+      }
+
+      for (const e of shooter.enemies) {
+        const toPlayer = new THREE.Vector3(shooter.pos.x - e.rig.root.position.x, 0, shooter.pos.z - e.rig.root.position.z);
+        const dist = toPlayer.length();
+        if (dist > 0.1) {
+          toPlayer.divideScalar(dist);
+          e.rig.root.position.addScaledVector(toPlayer, e.speed * dt);
+          e.rig.root.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
+        }
+        animateCharacterLimbs(e.rig, true, e.speed, elapsed + e.phase, dt);
+
+        if (dist < 2.3 && !isGameEnded) {
+          shooter.hp -= 24 * dt;
+          if (shooter.hp <= 0) {
+            shooter.hp = 0;
+            isGameEnded = true;
+            saveBest('shooter_score', shooter.score, false);
+            openEndModal('💥 전장에서 쓰러졌어요!', `웨이브 ${shooter.wave}까지 버텼습니다.`, '최종 점수', `${shooter.score}점`, '처치 수', `${shooter.kills}킬`);
+            return;
+          }
+        }
+      }
+
+      if (shooter.enemies.length === 0 && !isGameEnded) {
+        shooter.wave++;
+        const spawnCount = Math.min(9, 4 + shooter.wave);
+        for (let k = 0; k < spawnCount; k++) spawnEnemyBot();
+        shooter.hp = Math.min(100, shooter.hp + 25);
+        showToast(`🔥 웨이브 ${shooter.wave} 시작! (체력 +25)`);
+      }
+
+      statPills.innerHTML = `
+        <div class="pill">❤️ 체력 <span class="val">${Math.ceil(shooter.hp)}</span></div>
+        <div class="pill">🏆 점수 <span class="val">${shooter.score}</span></div>
+        <div class="pill">🌊 웨이브 <span class="val">${shooter.wave}</span></div>
+      `;
+    }
+
+    // =========================================================
+    // 3. SURVIVAL (신호등 서바이벌)
+    // =========================================================
+    const survival = {
+      char: null,
+      pos: new THREE.Vector3(0, 0, 28),
+      yaw: 0,
+      isGreen: true,
+      lightTimer: 2.8,
+      lampMat: null,
+      time: 0
+    };
+
+    function setTrafficLight(green) {
+      survival.isGreen = green;
+      if (survival.lampMat) {
+        survival.lampMat.color.set(green ? '#2ecc71' : '#ff3b30');
+        survival.lampMat.emissive.set(green ? '#2ecc71' : '#ff3b30');
+      }
+      showToast(green ? '🟢 초록불! 앞으로 이동하세요!' : '🔴 빨간불! 움직이면 탈락!');
+    }
+
+    function initSurvival() {
+      clearSceneMode();
+      scene.background = new THREE.Color('#84caff');
+      scene.fog = new THREE.FogExp2('#84caff', 0.006);
+      isGameEnded = false;
+      camYaw = 0;
+      camPitch = 0.36;
+
+      survival.pos.set(0, 0, 28);
+      survival.yaw = 0;
+      survival.time = 0;
+      survival.lightTimer = 2.6;
+
+      const trackMat = new THREE.MeshStandardMaterial({ color: '#e9ecef', roughness: 0.6 });
+      const track = new THREE.Mesh(sharedGeo.box, trackMat);
+      track.scale.set(16, 1, 72);
+      track.position.set(0, -0.5, -2);
+      track.receiveShadow = true;
+      modeGroup.add(track);
+
+      const finishMat = new THREE.MeshStandardMaterial({ color: '#ffd43b', emissive: '#ffaa00', emissiveIntensity: 0.25 });
+      const finishLine = new THREE.Mesh(sharedGeo.box, finishMat);
+      finishLine.scale.set(16, 0.2, 3);
+      finishLine.position.set(0, 0.06, -32);
+      modeGroup.add(finishLine);
+
+      const poleMat = new THREE.MeshStandardMaterial({ color: '#343a40', roughness: 0.4 });
+      const pole = new THREE.Mesh(sharedGeo.box, poleMat);
+      pole.scale.set(0.7, 9, 0.7);
+      pole.position.set(0, 4.5, -35);
+      modeGroup.add(pole);
+
+      survival.lampMat = new THREE.MeshStandardMaterial({ color: '#2ecc71', emissive: '#2ecc71', emissiveIntensity: 0.5 });
+      const lamp = new THREE.Mesh(sharedGeo.box, survival.lampMat);
+      lamp.scale.set(2.4, 2.4, 1.4);
+      lamp.position.set(0, 9.5, -35);
+      modeGroup.add(lamp);
+
+      survival.char = createCharacterMesh('#e64980', '#228be6', '#ffd43b');
+      survival.char.root.position.copy(survival.pos);
+      modeGroup.add(survival.char.root);
+      setTrafficLight(true);
+    }
+
+    function updateSurvival(dt, elapsed) {
+      if (isGameEnded) return;
+      survival.time += dt;
+      survival.lightTimer -= dt;
+
+      if (survival.lightTimer <= 0) {
+        const nextGreen = !survival.isGreen;
+        setTrafficLight(nextGreen);
+        survival.lightTimer = nextGreen ? (1.8 + Math.random() * 1.7) : (1.5 + Math.random() * 1.4);
+      }
+
+      let fIn = -joyVec.y + ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0) - ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0);
+      let rIn = joyVec.x + ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
+
+      const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+      const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+      const dir = new THREE.Vector3().addScaledVector(fwd, fIn).addScaledVector(right, rIn);
+      const mag = Math.min(1, dir.length());
+      if (dir.lengthSq() > 0.001) dir.normalize();
+
+      const moveDist = (mag > 0.15 ? 9.5 * mag : 0) * dt;
+      if (!survival.isGreen && moveDist > 0.012) {
+        isGameEnded = true;
+        openEndModal('🔴 빨간불에 움직였어요!', '신호등 규칙을 지켜 다시 도전해 보세요!', '도달 거리', `${Math.max(0, Math.round(28 - survival.pos.z))}m`, '생존 시간', `${survival.time.toFixed(1)}s`);
+        return;
+      }
+
+      survival.pos.x = THREE.MathUtils.clamp(survival.pos.x + dir.x * moveDist, -7.2, 7.2);
+      survival.pos.z = THREE.MathUtils.clamp(survival.pos.z + dir.z * moveDist, -35, 32);
+
+      if (mag > 0.15) {
+        survival.yaw = Math.atan2(dir.x, dir.z);
+      }
+      survival.char.root.position.copy(survival.pos);
+      survival.char.root.rotation.y = survival.yaw;
+      animateCharacterLimbs(survival.char, true, moveDist / Math.max(dt, 0.001), elapsed, dt);
+
+      if (survival.pos.z <= -31.5) {
+        isGameEnded = true;
+        saveBest('survival_time', survival.time, true);
+        openEndModal('🏆 서바이벌 생존 성공!', '빨간불을 피해서 결승선을 통과했어요!', '클리어 시간', `${survival.time.toFixed(1)}s`, '상태', '생존 완료');
+        return;
+      }
+
+      if (survival.char) survival.char.root.visible = !isFirstPerson;
+      const target = new THREE.Vector3(survival.pos.x, survival.pos.y + 2.2, survival.pos.z);
+      applyCameraPerspective(target, 10.0, survival.pos.y + 2.75);
+
+      statPills.innerHTML = `
+        <div class="pill">🚦 신호 <span class="val">${survival.isGreen ? '초록불' : '빨간불'}</span></div>
+        <div class="pill">📏 남은거리 <span class="val">${Math.max(0, Math.round(survival.pos.z + 32))}m</span></div>
+        <div class="pill">⏱️ 시간 <span class="val">${survival.time.toFixed(1)}s</span></div>
+      `;
+    }
+
+    // =========================================================
+    // 4. SIMULATOR (젬 & 코인 시뮬레이터)
+    // =========================================================
+    const sim = {
+      char: null,
+      pos: new THREE.Vector3(0, 0, 0),
+      yaw: 0,
+      gems: 0,
+      magnetRadius: 4.5,
+      upgradeCost: 15,
+      timeLeft: 60.0,
+      items: []
+    };
+
+    function spawnSimItem() {
+      const isGem = Math.random() < 0.35;
+      const mat = new THREE.MeshStandardMaterial({
+        color: isGem ? '#38d9a9' : '#ffd43b',
+        emissive: isGem ? '#0ca678' : '#ff9900',
+        emissiveIntensity: 0.25,
+        roughness: 0.25
+      });
+      const m = new THREE.Mesh(isGem ? sharedGeo.octa : sharedGeo.cylinder, mat);
+      m.position.set((Math.random() - 0.5) * 38, 1.0, (Math.random() - 0.5) * 38);
+      m.castShadow = true;
+      modeGroup.add(m);
+      sim.items.push({ mesh: m, value: isGem ? 5 : 1, phase: Math.random() * 6.28 });
+    }
+
+    function initSimulator() {
+      clearSceneMode();
+      scene.background = new THREE.Color('#63b3ed');
+      scene.fog = new THREE.FogExp2('#63b3ed', 0.0055);
+      isGameEnded = false;
+      camYaw = 0;
+      camPitch = 0.42;
+
+      sim.pos.set(0, 0, 0);
+      sim.yaw = 0;
+      sim.gems = 0;
+      sim.magnetRadius = 4.5;
+      sim.upgradeCost = 15;
+      sim.timeLeft = 60.0;
+      sim.items = [];
+
+      const groundMat = new THREE.MeshStandardMaterial({ color: '#51cf66', roughness: 0.65 });
+      const ground = new THREE.Mesh(sharedGeo.box, groundMat);
+      ground.scale.set(44, 1, 44);
+      ground.position.set(0, -0.5, 0);
+      ground.receiveShadow = true;
+      modeGroup.add(ground);
+
+      sim.char = createCharacterMesh('#7950f2', '#339af0', '#ffd43b');
+      modeGroup.add(sim.char.root);
+
+      for (let i = 0; i < 28; i++) spawnSimItem();
+    }
+
+    function buyMagnetUpgrade() {
+      if (activeGame !== 'simulator' || isGameEnded) return;
+      if (sim.gems >= sim.upgradeCost) {
+        sim.gems -= sim.upgradeCost;
+        sim.magnetRadius += 2.2;
+        sim.upgradeCost = Math.round(sim.upgradeCost * 1.5);
+        showToast(`🧲 자석 범위 업그레이드! (반경 ${sim.magnetRadius.toFixed(1)}m)`);
+      } else {
+        showToast(`💎 젬이 ${sim.upgradeCost - sim.gems}개 더 필요해요!`);
+      }
+    }
+
+    function updateSimulator(dt, elapsed) {
+      if (isGameEnded) return;
+      sim.timeLeft -= dt;
+      if (sim.timeLeft <= 0) {
+        sim.timeLeft = 0;
+        isGameEnded = true;
+        saveBest('sim_gems', sim.gems, false);
+        openEndModal('💎 60초 시뮬레이션 종료!', '제한 시간 동안 모은 젬 기록이에요!', '보유 젬', `${sim.gems}개`, '자석 반경', `${sim.magnetRadius.toFixed(1)}m`);
+        return;
+      }
+
+      let fIn = -joyVec.y + ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0) - ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0);
+      let rIn = joyVec.x + ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
+
+      const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+      const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+      const dir = new THREE.Vector3().addScaledVector(fwd, fIn).addScaledVector(right, rIn);
+      const mag = Math.min(1, dir.length());
+      if (dir.lengthSq() > 0.001) dir.normalize();
+
+      const spd = 11.5 * (mag > 0.15 ? mag : 0);
+      sim.pos.x = THREE.MathUtils.clamp(sim.pos.x + dir.x * spd * dt, -20.5, 20.5);
+      sim.pos.z = THREE.MathUtils.clamp(sim.pos.z + dir.z * spd * dt, -20.5, 20.5);
+
+      if (mag > 0.15) sim.yaw = Math.atan2(dir.x, dir.z);
+      sim.char.root.position.copy(sim.pos);
+      sim.char.root.rotation.y = sim.yaw;
+      animateCharacterLimbs(sim.char, true, spd, elapsed, dt);
+
+      const playerCenter = new THREE.Vector3(sim.pos.x, 1.0, sim.pos.z);
+      for (let i = sim.items.length - 1; i >= 0; i--) {
+        const it = sim.items[i];
+        it.mesh.rotation.y = elapsed * 3.0 + it.phase;
+        const dist = it.mesh.position.distanceTo(playerCenter);
+
+        if (dist < sim.magnetRadius) {
+          const pull = playerCenter.clone().sub(it.mesh.position).normalize();
+          it.mesh.position.addScaledVector(pull, 16 * dt);
+        }
+        if (dist < 1.35) {
+          sim.gems += it.value;
+          modeGroup.remove(it.mesh);
+          sim.items.splice(i, 1);
+          spawnSimItem();
+        }
+      }
+
+      if (sim.char) sim.char.root.visible = !isFirstPerson;
+      const target = new THREE.Vector3(sim.pos.x, 2.2, sim.pos.z);
+      applyCameraPerspective(target, 12.0, sim.pos.y + 2.75);
+
+      statPills.innerHTML = `
+        <div class="pill">💎 젬 <span class="val">${sim.gems}</span></div>
+        <div class="pill">⏳ 남은시간 <span class="val">${sim.timeLeft.toFixed(1)}s</span></div>
+        <div class="pill">🧲 강화비용 <span class="val">${sim.upgradeCost}</span></div>
+      `;
+    }
+
+    function handleJumpAction() {
+      if (activeGame === 'obby' && !isGameEnded && obby.jumps > 0) {
+        obby.vel.y = obby.jumps === 2 ? 12.8 : 11.4;
+        obby.jumps--;
+        obby.grounded = false;
+      } else if (activeGame === 'shooter' && !isGameEnded && shooter.grounded) {
+        shooter.vel.y = 11.5;
+        shooter.grounded = false;
+      } else if (activeGame === 'simulator' && !isGameEnded) {
+        buyMagnetUpgrade();
+      }
+    }
+
+    function startGameMode(mode) {
+      activeGame = mode;
+      isFirstPerson = (mode === 'shooter');
+      updateCamViewButton();
+      endModal.classList.remove('active');
+      lobbyScreen.classList.add('hidden');
+      gameHud.classList.add('active');
+      touchControls.classList.add('active');
+      hudGuide.classList.add('active');
+      resetJoystick();
+
+      crosshair.classList.toggle('active', mode === 'shooter');
+      fireBtn.classList.toggle('active', mode === 'shooter');
+
+      if (mode === 'obby') {
+        jumpBtn.innerHTML = '점프<br />2단';
+        hudGuide.textContent = '화면 밀기 시점 · 왼쪽 스틱 이동 · 점프(2단 점프)';
+        initObby();
+      } else if (mode === 'shooter') {
+        jumpBtn.innerHTML = '점프<br />↑';
+        hudGuide.textContent = '화면 밀기 조준 · 발사/화면탭 사격 · 스틱 이동';
+        initShooter();
+      } else if (mode === 'survival') {
+        jumpBtn.innerHTML = '정지<br />주의';
+        hudGuide.textContent = '초록불에 스틱 전진 · 빨간불이 켜지면 멈추세요!';
+        initSurvival();
+      } else if (mode === 'simulator') {
+        jumpBtn.innerHTML = '자석<br />강화';
+        hudGuide.textContent = '화면 밀기 시점 · 스틱으로 젬 수집 · 우측 버튼으로 자석 강화';
+        initSimulator();
+      }
+    }
+
+    function returnToLobby() {
+      activeGame = null;
+      isGameEnded = false;
+      clearRemoteRigsFromModeGroup();
+      clearSceneMode();
+      endModal.classList.remove('active');
+      settingsPanel.classList.remove('open');
+      gameHud.classList.remove('active');
+      touchControls.classList.remove('active');
+      hudGuide.classList.remove('active');
+      crosshair.classList.remove('active');
+      fireBtn.classList.remove('active');
+      lobbyScreen.classList.remove('hidden');
+      renderBestSummary();
+    }
+
+    function saveBest(key, value, lowerBetter) {
+      const prev = parseFloat(localStorage.getItem(key) || '');
+      if (!Number.isFinite(prev) || (lowerBetter ? value < prev : value > prev)) {
+        localStorage.setItem(key, String(value));
+      }
+    }
+
+    function renderBestSummary() {
+      const obbyT = localStorage.getItem('obby_time');
+      const shootS = localStorage.getItem('shooter_score');
+      const simG = localStorage.getItem('sim_gems');
+      const parts = [];
+      if (obbyT) parts.push(`오비 ${Number(obbyT).toFixed(1)}s`);
+      if (shootS) parts.push(`슈터 ${shootS}점`);
+      if (simG) parts.push(`젬 ${simG}개`);
+      document.getElementById('best-record-summary').textContent =
+        parts.length ? `최고 기록: ${parts.join(' · ')}` : '최고 기록이 자동으로 저장됩니다.';
+    }
+
+    document.querySelectorAll('.play-card-btn').forEach(btn => {
+      btn.addEventListener('click', () => startGameMode(btn.dataset.game));
+    });
+
+    document.getElementById('back-lobby-btn').addEventListener('click', returnToLobby);
+    document.getElementById('modal-lobby-btn').addEventListener('click', returnToLobby);
+    document.getElementById('ingame-reset-btn').addEventListener('click', () => {
+      if (activeGame) startGameMode(activeGame);
+    });
+    document.getElementById('modal-retry-btn').addEventListener('click', () => {
+      if (activeGame) startGameMode(activeGame);
+    });
+
+    document.getElementById('copy-invite-btn').addEventListener('click', copyInviteLink);
+    document.getElementById('ingame-invite-btn').addEventListener('click', copyInviteLink);
+    document.getElementById('new-room-btn').addEventListener('click', createNewRoom);
+
+    const toggleSettings = (e) => {
+      e.stopPropagation();
+      settingsPanel.classList.toggle('open');
+    };
+    document.getElementById('lobby-settings-btn').addEventListener('click', toggleSettings);
+    document.getElementById('ingame-settings-btn').addEventListener('click', toggleSettings);
+
+    sensSlider.addEventListener('input', (e) => applySensitivity(e.target.value));
+    document.querySelectorAll('.sens-preset').forEach(btn => {
+      btn.addEventListener('click', () => applySensitivity(btn.dataset.val));
+    });
+    document.querySelectorAll('.perf-preset').forEach(btn => {
+      btn.addEventListener('click', () => applyPerformanceMode(btn.dataset.mode));
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    let netSyncAccum = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+      netSyncAccum += dt;
+
+      if (activeGame === 'obby') updateObby(dt, elapsed);
+      else if (activeGame === 'shooter') updateShooter(dt, elapsed);
+      else if (activeGame === 'survival') updateSurvival(dt, elapsed);
+      else if (activeGame === 'simulator') updateSimulator(dt, elapsed);
+
+      if (activeGame) {
+        updateRemotePlayers(dt, elapsed);
+        renderer.render(scene, camera);
+      }
+
+      if (netSyncAccum >= 0.08) {
+        netSyncAccum = 0;
+        broadcastPlayerState();
+        refreshRoomUI();
+      }
+    }
+
+    connectRoomChannel();
+    renderBestSummary();
+    animate();
+  </script>
+</body>
+</html>
