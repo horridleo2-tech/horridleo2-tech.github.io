@@ -873,8 +873,14 @@
 
     <div class="invite-bar">
       <div class="invite-info">
-        <div class="invite-title">🌐 온라인 멀티플레이 초대 링크</div>
+        <div class="invite-title">🌐 온라인 멀티플레이 초대 링크 (로컬 탭 + Supabase 실시간 동기화)</div>
         <div class="invite-sub" id="invite-status-text">초대 링크를 친구에게 보내면 같은 방에서 실시간 위치를 공유하며 함께 플레이할 수 있어요.</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+          <input class="room-join-input" id="sb-url-input" placeholder="Supabase URL (선택)" style="width:175px;text-transform:none;" />
+          <input class="room-join-input" id="sb-key-input" placeholder="Supabase Anon Key (선택)" style="width:175px;text-transform:none;" />
+          <button class="invite-btn secondary" id="save-sb-btn" type="button">☁️ 실시간 서버 연결</button>
+          <span class="room-code-pill" id="net-mode-badge">동기화: 같은 기기 탭</span>
+        </div>
       </div>
       <div class="invite-controls">
         <span class="room-code-pill" id="room-code-display">방 코드: 로딩중...</span>
@@ -1490,7 +1496,106 @@
 
     let roomCode = getOrCreateRoomCode();
     let netChannel = null;
+    let sbSocket = null;
+    let sbJoined = false;
+    let sbUrl = (localStorage.getItem('blox_sb_url') || '').trim();
+    let sbKey = (localStorage.getItem('blox_sb_key') || '').trim();
     const remotePlayers = new Map(); // peerId -> { rig, nameTag, nick, appearanceKey, pos, yaw, mode, lastSeen, speed, grounded }
+
+    function setNetModeBadge(text, activeCloud = false) {
+      const el = document.getElementById('net-mode-badge');
+      if (!el) return;
+      el.textContent = text;
+      el.style.color = activeCloud ? '#63e6be' : '#69e2ff';
+    }
+
+    function sendRealtimePayload(payload) {
+      if (netChannel) {
+        try { netChannel.postMessage(payload); } catch (_) {}
+      }
+      if (sbSocket && sbSocket.readyState === WebSocket.OPEN && sbJoined) {
+        try {
+          sbSocket.send(JSON.stringify({
+            topic: 'realtime:room-' + roomCode,
+            event: 'broadcast',
+            payload: {
+              type: 'player_sync',
+              event: payload.type,
+              payload: payload
+            },
+            ref: String(Date.now())
+          }));
+        } catch (_) {}
+      }
+    }
+
+    function handleIncomingPeerPayload(msg) {
+      if (!msg || msg.peerId === peerId || msg.roomCode !== roomCode) return;
+      if (msg.type === 'state') {
+        const entry = ensureRemoteRig(msg.peerId, msg.nick, msg.appearance);
+        const prevX = entry.pos.x;
+        const prevZ = entry.pos.z;
+        entry.pos.set(msg.x, msg.y, msg.z);
+        entry.yaw = msg.yaw;
+        entry.mode = msg.mode;
+        entry.grounded = msg.grounded !== false;
+        entry.speed = Math.hypot(entry.pos.x - prevX, entry.pos.z - prevZ) * 18;
+        refreshRoomUI();
+      } else if (msg.type === 'bye') {
+        const existing = remotePlayers.get(msg.peerId);
+        if (existing && existing.rig.root.parent) existing.rig.root.parent.remove(existing.rig.root);
+        remotePlayers.delete(msg.peerId);
+        refreshRoomUI();
+      }
+    }
+
+    function connectSupabaseRoom() {
+      if (sbSocket) {
+        try { sbSocket.close(); } catch (_) {}
+        sbSocket = null;
+      }
+      sbJoined = false;
+      const cleanUrl = sbUrl.replace(/\/+$/, '');
+      if (!cleanUrl || !sbKey || !cleanUrl.startsWith('https://')) {
+        setNetModeBadge('동기화: 같은 기기 탭', false);
+        return;
+      }
+      const wsBase = cleanUrl.replace(/^https:\/\//, 'wss://') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(sbKey) + '&vsn=1.0.0';
+      setNetModeBadge('동기화: 서버 연결중...', false);
+      try {
+        sbSocket = new WebSocket(wsBase);
+        sbSocket.onopen = () => {
+          sbJoined = true;
+          sbSocket.send(JSON.stringify({
+            topic: 'realtime:room-' + roomCode,
+            event: 'phx_join',
+            payload: { config: { broadcast: { self: false, ack: false } } },
+            ref: 'join-' + roomCode
+          }));
+          setNetModeBadge('동기화: 🌐 원격 실시간 ON', true);
+          broadcastPlayerState();
+        };
+        sbSocket.onmessage = (ev) => {
+          try {
+            const data = JSON.parse(ev.data);
+            if (data && data.event === 'broadcast' && data.payload) {
+              const inner = data.payload.payload || data.payload;
+              handleIncomingPeerPayload(inner);
+            }
+          } catch (_) {}
+        };
+        sbSocket.onclose = () => {
+          sbJoined = false;
+          setNetModeBadge('동기화: 같은 기기 탭', false);
+        };
+        sbSocket.onerror = () => {
+          sbJoined = false;
+          setNetModeBadge('동기화: 연결 실패(로컬만)', false);
+        };
+      } catch (_) {
+        setNetModeBadge('동기화: 같은 기기 탭', false);
+      }
+    }
 
     function makeNameSprite(labelText) {
       const c = document.createElement('canvas');
@@ -1606,26 +1711,10 @@
       if ('BroadcastChannel' in window) {
         netChannel = new BroadcastChannel('blox_arcade_room_' + roomCode);
         netChannel.onmessage = (ev) => {
-          const msg = ev.data;
-          if (!msg || msg.peerId === peerId || msg.roomCode !== roomCode) return;
-          if (msg.type === 'state') {
-            const entry = ensureRemoteRig(msg.peerId, msg.nick, msg.appearance);
-            const prevX = entry.pos.x;
-            const prevZ = entry.pos.z;
-            entry.pos.set(msg.x, msg.y, msg.z);
-            entry.yaw = msg.yaw;
-            entry.mode = msg.mode;
-            entry.grounded = msg.grounded !== false;
-            entry.speed = Math.hypot(entry.pos.x - prevX, entry.pos.z - prevZ) * 18;
-            refreshRoomUI();
-          } else if (msg.type === 'bye') {
-            const existing = remotePlayers.get(msg.peerId);
-            if (existing && existing.rig.root.parent) existing.rig.root.parent.remove(existing.rig.root);
-            remotePlayers.delete(msg.peerId);
-            refreshRoomUI();
-          }
+          handleIncomingPeerPayload(ev.data);
         };
       }
+      connectSupabaseRoom();
       refreshRoomUI();
     }
 
@@ -1638,9 +1727,8 @@
     }
 
     function broadcastPlayerState() {
-      if (!netChannel) return;
       const pose = getCurrentPlayerPose();
-      netChannel.postMessage({
+      sendRealtimePayload({
         type: 'state',
         roomCode,
         peerId,
@@ -1706,9 +1794,7 @@
         showToast('⚠️ 3자 이상의 방 코드를 입력해 주세요');
         return;
       }
-      if (netChannel) {
-        try { netChannel.postMessage({ type: 'bye', roomCode, peerId }); } catch (_) {}
-      }
+      sendRealtimePayload({ type: 'bye', roomCode, peerId });
       roomCode = clean.slice(0, 16);
       try { history.replaceState(null, '', `?room=${roomCode}#room=${roomCode}`); } catch (_) {}
       connectRoomChannel();
@@ -1736,9 +1822,7 @@
     }
 
     function createNewRoom() {
-      if (netChannel) {
-        try { netChannel.postMessage({ type: 'bye', roomCode, peerId }); } catch (_) {}
-      }
+      sendRealtimePayload({ type: 'bye', roomCode, peerId });
       roomCode = 'BLX-' + Math.random().toString(36).substring(2, 6).toUpperCase();
       try { history.replaceState(null, '', `?room=${roomCode}#room=${roomCode}`); } catch (_) {}
       connectRoomChannel();
@@ -1850,9 +1934,7 @@
     });
 
     window.addEventListener('beforeunload', () => {
-      if (netChannel) {
-        try { netChannel.postMessage({ type: 'bye', roomCode, peerId }); } catch (_) {}
-      }
+      sendRealtimePayload({ type: 'bye', roomCode, peerId });
     });
 
     let camYaw = 0;
@@ -2822,6 +2904,16 @@
       }
     }
 
+    document.getElementById('sb-url-input').value = sbUrl;
+    document.getElementById('sb-key-input').value = sbKey;
+    document.getElementById('save-sb-btn').addEventListener('click', () => {
+      sbUrl = document.getElementById('sb-url-input').value.trim();
+      sbKey = document.getElementById('sb-key-input').value.trim();
+      localStorage.setItem('blox_sb_url', sbUrl);
+      localStorage.setItem('blox_sb_key', sbKey);
+      connectSupabaseRoom();
+      showToast(sbUrl && sbKey ? '☁️ 원격 실시간 서버 연결을 시도합니다' : '💻 같은 기기 탭 동기화 모드로 설정되었습니다');
+    });
     window.__hubBooted = true;
     connectRoomChannel();
     renderBestSummary();
