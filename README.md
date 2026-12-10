@@ -4613,17 +4613,6 @@
 </body>
 </html>
   </script>
-
-
-**그냥 바로 연결해서 붙여넣으시면 됩니다!**  
-파트와 파트 사이에 빈 줄이 몇 줄 있든, 엔터 한 번으로 바로 붙어 있든 HTML에서는 완전히 똑같이 정상 작동합니다. (단, `<script ...>` 태그 안쪽이 아닌 **Part 끝부분의 `</script>` 바로 다음 줄**에 다음 Part를 붙이시면 됩니다.)
-
-편하시라고 마지막 **Part 4 (`BLOX ARCADE 3D` + 파일 마무리 `</body></html>`)**도 바로 함께 보내드립니다! 이것까지 맨 아래에 붙이시면 통합 파일이 **100% 완성**됩니다.
-
----
-
-### 📦 Part 4 / 4 — BLOX ARCADE 3D + 마무리 (Part 3 바로 아래에 이어 붙이세요)
-
 ```html
   <script type="text/plain" id="src-blox">
 <!DOCTYPE html>
