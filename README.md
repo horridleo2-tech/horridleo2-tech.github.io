@@ -849,6 +849,13 @@
       background: #e6eef8;
       color: #162338;
     }
+    .pad-btn.layout-editing,
+    #joystick-zone.layout-editing {
+      outline: 2px dashed #69e2ff;
+      box-shadow: 0 0 0 4px rgba(105, 226, 255, 0.25);
+      cursor: move;
+    }
+
   
     .selectable-copy-text {
       user-select: text !important;
@@ -1032,6 +1039,8 @@
       <button class="hud-btn" id="cam-view-btn">👁️ 3인칭</button>
       <button class="hud-btn" id="ingame-profile-btn">🧑 ID·스킨</button>
       <button class="hud-btn" id="ingame-invite-btn">🔗 초대·입장</button>
+      <button type="button" class="hud-btn" id="layout-edit-btn">🎛️ 배치 편집</button>
+      <button type="button" class="hud-btn" id="layout-reset-btn" style="display:none;">↩️ 기본 위치</button>
       <button class="hud-btn" id="ingame-settings-btn">🎯 감도</button>
       <button class="hud-btn" id="ingame-reset-btn">🔁 다시</button>
       <button class="hud-btn" id="back-lobby-btn">🏠 로비</button>
@@ -2346,13 +2355,203 @@
       keys[e.code] = false;
     });
 
+    const LAYOUT_STORAGE_KEY = 'blox_hub_control_layout_v1';
+    const DEFAULT_LAYOUT = {
+      joystick: { leftPct: 6, topPct: 70 },
+      fire:     { leftPct: 73, topPct: 76 },
+      jump:     { leftPct: 86, topPct: 76 }
+    };
+
+    let controlLayout = loadControlLayout();
+    let isLayoutEditing = false;
+    let dragTargetKey = null;
+    let dragPointerId = null;
+    let dragOffset = { x: 0, y: 0 };
+
+    function loadControlLayout() {
+      try {
+        const raw = localStorage.getItem(LAYOUT_STORAGE_KEY);
+        if (!raw) {
+          return {
+            joystick: { ...DEFAULT_LAYOUT.joystick },
+            fire:     { ...DEFAULT_LAYOUT.fire },
+            jump:     { ...DEFAULT_LAYOUT.jump }
+          };
+        }
+        const parsed = JSON.parse(raw);
+        return {
+          joystick: parsed.joystick || { ...DEFAULT_LAYOUT.joystick },
+          fire:     parsed.fire     || { ...DEFAULT_LAYOUT.fire },
+          jump:     parsed.jump     || { ...DEFAULT_LAYOUT.jump }
+        };
+      } catch (_) {
+        return {
+          joystick: { ...DEFAULT_LAYOUT.joystick },
+          fire:     { ...DEFAULT_LAYOUT.fire },
+          jump:     { ...DEFAULT_LAYOUT.jump }
+        };
+      }
+    }
+
+    function saveControlLayout() {
+      try {
+        localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(controlLayout));
+      } catch (_) {}
+    }
+
+    function getControlElement(key) {
+      if (key === 'joystick') return joystickZone;
+      if (key === 'fire') return fireBtn;
+      if (key === 'jump') return jumpBtn;
+      return null;
+    }
+
+    function applyControlPositions() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      for (const key of ['joystick', 'fire', 'jump']) {
+        const el = getControlElement(key);
+        const pos = controlLayout[key];
+        if (!el || !pos) continue;
+
+        el.style.position = 'fixed';
+        el.style.right = 'auto';
+        el.style.bottom = 'auto';
+
+        const rect = el.getBoundingClientRect();
+        const w = rect.width || (key === 'joystick' ? 132 : 74);
+        const h = rect.height || (key === 'joystick' ? 132 : 74);
+
+        const maxLeft = Math.max(8, vw - w - 8);
+        const maxTop = Math.max(8, vh - h - 8);
+
+        const leftPx = THREE.MathUtils.clamp((pos.leftPct / 100) * vw, 8, maxLeft);
+        const topPx = THREE.MathUtils.clamp((pos.topPct / 100) * vh, 8, maxTop);
+
+        el.style.left = `${leftPx}px`;
+        el.style.top = `${topPx}px`;
+        el.classList.toggle('layout-editing', isLayoutEditing);
+      }
+    }
+
+    function setLayoutEditMode(enabled) {
+      isLayoutEditing = Boolean(enabled);
+      dragTargetKey = null;
+      dragPointerId = null;
+      resetJoystick();
+
+      const editBtn = document.getElementById('layout-edit-btn');
+      const resetBtn = document.getElementById('layout-reset-btn');
+      if (editBtn) editBtn.textContent = isLayoutEditing ? '✅ 배치 완료' : '🎛️ 배치 편집';
+      if (resetBtn) resetBtn.style.display = isLayoutEditing ? 'inline-block' : 'none';
+
+      applyControlPositions();
+      if (isLayoutEditing) {
+        showToast('🎛️ 조이스틱과 버튼을 끌어서 원하는 위치에 놓아보세요!');
+      } else {
+        saveControlLayout();
+        showToast('✅ 버튼 배치가 저장되었습니다');
+      }
+    }
+
+    function bindDraggableControl(key) {
+      const el = getControlElement(key);
+      if (!el) return;
+
+      el.addEventListener('pointerdown', (e) => {
+        if (!isLayoutEditing) return;
+        e.stopPropagation();
+        e.preventDefault();
+        dragTargetKey = key;
+        dragPointerId = e.pointerId;
+        const rect = el.getBoundingClientRect();
+        dragOffset.x = e.clientX - rect.left;
+        dragOffset.y = e.clientY - rect.top;
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      }, true);
+
+      el.addEventListener('pointermove', (e) => {
+        if (!isLayoutEditing || dragTargetKey !== key || e.pointerId !== dragPointerId) return;
+        e.stopPropagation();
+        e.preventDefault();
+
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const rect = el.getBoundingClientRect();
+        const maxLeft = Math.max(8, vw - rect.width - 8);
+        const maxTop = Math.max(8, vh - rect.height - 8);
+
+        const leftPx = THREE.MathUtils.clamp(e.clientX - dragOffset.x, 8, maxLeft);
+        const topPx = THREE.MathUtils.clamp(e.clientY - dragOffset.y, 8, maxTop);
+
+        el.style.left = `${leftPx}px`;
+        el.style.top = `${topPx}px`;
+
+        controlLayout[key] = {
+          leftPct: (leftPx / vw) * 100,
+          topPct: (topPx / vh) * 100
+        };
+      }, true);
+
+      const finishDrag = (e) => {
+        if (!isLayoutEditing || dragTargetKey !== key || e.pointerId !== dragPointerId) return;
+        e.stopPropagation();
+        e.preventDefault();
+        dragTargetKey = null;
+        dragPointerId = null;
+        saveControlLayout();
+      };
+
+      el.addEventListener('pointerup', finishDrag, true);
+      el.addEventListener('pointercancel', finishDrag, true);
+    }
+
+    bindDraggableControl('joystick');
+    bindDraggableControl('fire');
+    bindDraggableControl('jump');
+
+    const layoutEditBtn = document.getElementById('layout-edit-btn');
+    if (layoutEditBtn) {
+      layoutEditBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setLayoutEditMode(!isLayoutEditing);
+      });
+    }
+
+    const layoutResetBtn = document.getElementById('layout-reset-btn');
+    if (layoutResetBtn) {
+      layoutResetBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        controlLayout = {
+          joystick: { ...DEFAULT_LAYOUT.joystick },
+          fire:     { ...DEFAULT_LAYOUT.fire },
+          jump:     { ...DEFAULT_LAYOUT.jump }
+        };
+        saveControlLayout();
+        applyControlPositions();
+        showToast('↩️ 기본 버튼 위치로 초기화했습니다');
+      });
+    }
+
+    window.addEventListener('resize', applyControlPositions);
+
+    const origJoystickDown = joystickZone.onpointerdown;
+    joystickZone.addEventListener('pointerdown', (e) => {
+      if (isLayoutEditing) {
+        e.stopImmediatePropagation();
+      }
+    }, true);
+
     jumpBtn.addEventListener('pointerdown', (e) => {
+      if (isLayoutEditing) return;
       e.stopPropagation();
       e.preventDefault();
       handleJumpAction();
     });
 
     fireBtn.addEventListener('pointerdown', (e) => {
+      if (isLayoutEditing) return;
       e.stopPropagation();
       e.preventDefault();
       shootBullet();
@@ -3112,8 +3311,38 @@
       showToast(duel.armorTier === 'heavy' ? '🛡️ 중갑(50) 장착!' : '🦺 경갑(25) 장착!');
     }
 
+    const DUEL_SPAWN_A = new THREE.Vector3(0, 2.2, 24);
+    const DUEL_SPAWN_B = new THREE.Vector3(0, 0, -24);
+
+    function resetDuelRoundPositions(isHostSide = true) {
+      const armorVal = duel.armorTier === 'heavy' ? 50 : 25;
+      duel.hp = 100;
+      duel.armor = armorVal;
+      duel.rivalHp = 100;
+      duel.rivalArmor = armorVal;
+      duel.vel.set(0, 0, 0);
+      duel.grounded = true;
+
+      if (isHostSide) {
+        duel.pos.copy(DUEL_SPAWN_A);
+        duel.rivalPos.copy(DUEL_SPAWN_B);
+        camYaw = 0;
+        camPitch = 0.06;
+      } else {
+        duel.pos.set(0, 2.2, -24);
+        duel.rivalPos.set(0, 0, 24);
+        camYaw = Math.PI;
+        camPitch = 0.06;
+      }
+      if (duel.rivalRig) {
+        duel.rivalRig.root.position.copy(duel.rivalPos);
+        duel.rivalRig.root.rotation.y = isHostSide ? 0 : Math.PI;
+      }
+    }
+
     function damageDuelTarget(isRival, rawDmg) {
       if (isGameEnded) return;
+      const armorVal = duel.armorTier === 'heavy' ? 50 : 25;
       if (isRival) {
         let rem = rawDmg;
         if (duel.rivalArmor > 0) {
@@ -3121,18 +3350,20 @@
           duel.rivalArmor -= absorbed;
           rem -= absorbed;
         }
-        duel.rivalHp -= rem;
+        duel.rivalHp = Math.max(0, duel.rivalHp - rem);
         if (duel.rivalHp <= 0) {
           duel.myScore++;
-          duel.rivalHp = 100;
-          duel.rivalArmor = duel.armorTier === 'heavy' ? 50 : 25;
-          duel.rivalPos.set((Math.random() - 0.5) * 24, 0, -20);
           showToast(`🎯 상대 처치! 점수 ${duel.myScore} : ${duel.oppScore}`);
           if (duel.myScore >= duel.targetScore) {
             isGameEnded = true;
             saveBest('duel_wins', duel.myScore, false);
             openEndModal('🏆 1대1 총게임 승리!', `${duel.targetScore}점을 먼저 달성해 승리했습니다!`, '내 점수', `${duel.myScore}점`, '상대 점수', `${duel.oppScore}점`);
+            return;
           }
+          duel.rivalHp = 100;
+          duel.rivalArmor = armorVal;
+          duel.rivalPos.copy(DUEL_SPAWN_B);
+          if (duel.rivalRig) duel.rivalRig.root.position.copy(duel.rivalPos);
         }
       } else {
         let rem = rawDmg;
@@ -3141,17 +3372,19 @@
           duel.armor -= absorbed;
           rem -= absorbed;
         }
-        duel.hp -= rem;
+        duel.hp = Math.max(0, duel.hp - rem);
         if (duel.hp <= 0) {
           duel.oppScore++;
-          duel.hp = 100;
-          duel.armor = duel.armorTier === 'heavy' ? 50 : 25;
-          duel.pos.set((Math.random() - 0.5) * 18, 2.2, 20);
           showToast(`💥 피격! 점수 ${duel.myScore} : ${duel.oppScore}`);
           if (duel.oppScore >= duel.targetScore) {
             isGameEnded = true;
             openEndModal('😵 5점 내기 패배...', '상대가 먼저 5점에 도달했습니다. 무기·갑옷을 바꿔 재도전해 보세요!', '내 점수', `${duel.myScore}점`, '상대 점수', `${duel.oppScore}점`);
+            return;
           }
+          duel.hp = 100;
+          duel.armor = armorVal;
+          duel.pos.copy(DUEL_SPAWN_A);
+          duel.vel.set(0, 0, 0);
         }
       }
     }
@@ -3164,7 +3397,7 @@
       camYaw = 0;
       camPitch = 0.06;
 
-      duel.pos.set(0, 2.2, 20);
+      duel.pos.copy(DUEL_SPAWN_A);
       duel.vel.set(0, 0, 0);
       duel.grounded = true;
       duel.hp = 100;
@@ -3178,15 +3411,15 @@
       duel.obstacles = [];
       duel.rivalHp = 100;
       duel.rivalArmor = 50;
-      duel.rivalPos.set(0, 0, -20);
-      duel.rivalVel.set(3.8, 0, 0);
+      duel.rivalPos.copy(DUEL_SPAWN_B);
+      duel.rivalVel.set(3.6, 0, 0);
       syncDuelLoadoutUI();
 
       const arenaFloor = new THREE.Mesh(
         sharedGeo.box,
         new THREE.MeshStandardMaterial({ color: '#24344d', roughness: 0.65 })
       );
-      arenaFloor.scale.set(54, 1, 58);
+      arenaFloor.scale.set(54, 1, 64);
       arenaFloor.position.set(0, -0.5, 0);
       arenaFloor.receiveShadow = true;
       modeGroup.add(arenaFloor);
@@ -3194,6 +3427,19 @@
       const grid = new THREE.GridHelper(54, 27, 0x3898ff, 0x334766);
       grid.position.set(0, 0.01, 0);
       modeGroup.add(grid);
+
+      // 양끝 스폰 구역 마커 (남쪽 Z=+24 / 북쪽 Z=-24)
+      const spawnMatA = new THREE.MeshStandardMaterial({ color: '#3898ff', emissive: '#1967e8', emissiveIntensity: 0.35 });
+      const padA = new THREE.Mesh(sharedGeo.box, spawnMatA);
+      padA.scale.set(7, 0.16, 5);
+      padA.position.set(0, 0.08, 24);
+      modeGroup.add(padA);
+
+      const spawnMatB = new THREE.MeshStandardMaterial({ color: '#ff4d6d', emissive: '#e02d53', emissiveIntensity: 0.35 });
+      const padB = new THREE.Mesh(sharedGeo.box, spawnMatB);
+      padB.scale.set(7, 0.16, 5);
+      padB.position.set(0, 0.08, -24);
+      modeGroup.add(padB);
 
       // 맵 장애물(발로란트 스타일 엄폐물 배치)
       const obsMat = new THREE.MeshStandardMaterial({ color: '#3b82f6', roughness: 0.42 });
@@ -3257,7 +3503,7 @@
       duel.vel.y -= 26 * dt;
 
       const nextX = THREE.MathUtils.clamp(duel.pos.x + duel.vel.x * dt, -24, 24);
-      const nextZ = THREE.MathUtils.clamp(duel.pos.z + duel.vel.z * dt, -26, 26);
+      const nextZ = THREE.MathUtils.clamp(duel.pos.z + duel.vel.z * dt, -28, 28);
 
       // 장애물 측면 충돌 방지
       let blockedX = false;
@@ -3288,8 +3534,9 @@
       );
       camera.lookAt(camera.position.clone().add(lookDir));
 
-      // 상대(실시간 연결된 친구가 있으면 그 위치 사용, 없으면 스파링 봇 이동/사격)
-      const remoteEntries = Array.from(remotePlayers.values()).filter(r => r.mode === 'duel1v1' && (performance.now() - r.lastSeen < 5000));
+      // 상대(실시간 연결된 친구가 있으면 그 위치 사용, 없으면 맵 양끝 구역 기반 스파링 봇 이동/사격)
+      const nowMs = performance.now();
+      const remoteEntries = Array.from(remotePlayers.values()).filter(r => r.mode === 'duel1v1' && (nowMs - r.lastSeen < 5000));
       if (remoteEntries.length > 0) {
         const peer = remoteEntries[0];
         duel.rivalPos.lerp(peer.pos, Math.min(1, 14 * dt));
@@ -3297,20 +3544,20 @@
         duel.rivalRig.root.rotation.y = peer.yaw;
         animateCharacterLimbs(duel.rivalRig, peer.grounded, peer.speed, elapsed, dt);
       } else if (!isGameEnded) {
-        duel.rivalPos.x += duel.rivalVel.x * dt;
-        if (Math.abs(duel.rivalPos.x) > 19) duel.rivalVel.x *= -1;
+        duel.rivalPos.x = THREE.MathUtils.clamp(duel.rivalPos.x + duel.rivalVel.x * dt, -20, 20);
+        if (Math.abs(duel.rivalPos.x) >= 20) duel.rivalVel.x *= -1;
         const toPlayer = new THREE.Vector3(duel.pos.x - duel.rivalPos.x, 0, duel.pos.z - duel.rivalPos.z);
         const dist = toPlayer.length();
-        if (dist > 0.1) {
+        if (dist > 4.0) {
           toPlayer.divideScalar(dist);
-          duel.rivalPos.addScaledVector(toPlayer, 3.6 * dt);
+          duel.rivalPos.z = THREE.MathUtils.clamp(duel.rivalPos.z + toPlayer.z * 2.6 * dt, -26, 26);
           duel.rivalRig.root.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
         }
         duel.rivalRig.root.position.copy(duel.rivalPos);
-        animateCharacterLimbs(duel.rivalRig, true, 4.5, elapsed, dt);
+        animateCharacterLimbs(duel.rivalRig, true, 4.0, elapsed, dt);
 
-        if (dist < 22 && Math.sin(elapsed * 2.4) > 0.92) {
-          damageDuelTarget(false, 9 * dt);
+        if (dist < 28 && Math.sin(elapsed * 2.2) > 0.93) {
+          damageDuelTarget(false, 8 * dt);
         }
       }
 
@@ -3330,7 +3577,7 @@
         }
 
         const rivalCenter = duel.rivalPos.clone().add(new THREE.Vector3(0, 1.8, 0));
-        if (!hitObs && b.mesh.position.distanceToSquared(rivalCenter) < 2.5) {
+        if (!hitObs && b.mesh.position.distanceToSquared(rivalCenter) < 2.8) {
           damageDuelTarget(true, b.dmg);
           modeGroup.remove(b.mesh);
           duel.bullets.splice(i, 1);
@@ -3555,6 +3802,7 @@
       fireBtn.classList.toggle('active', isAimMode);
       const duelBar = document.getElementById('duel-loadout-bar');
       if (duelBar) duelBar.style.display = (mode === 'duel1v1') ? 'flex' : 'none';
+      setTimeout(applyControlPositions, 0);
 
       if (mode === 'obby') {
         jumpBtn.innerHTML = '점프<br />2단';
@@ -3584,6 +3832,7 @@
     }
 
     function returnToLobby() {
+      if (isLayoutEditing) setLayoutEditMode(false);
       activeGame = null;
       isGameEnded = false;
       clearRemoteRigsFromModeGroup();
