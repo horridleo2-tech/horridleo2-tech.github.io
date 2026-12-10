@@ -872,17 +872,19 @@
     </div>
 
     <div class="invite-bar">
-      <div class="invite-info">
+      <div class="invite-info" style="width:100%;">
         <div class="invite-title">🌐 온라인 멀티플레이 초대 링크 (로컬 탭 + Supabase 실시간 동기화)</div>
         <div class="invite-sub" id="invite-status-text">초대 링크를 친구에게 보내면 같은 방에서 실시간 위치를 공유하며 함께 플레이할 수 있어요.</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-          <input class="room-join-input" id="sb-url-input" placeholder="Supabase URL (선택)" style="width:175px;text-transform:none;" />
-          <input class="room-join-input" id="sb-key-input" placeholder="Supabase Anon Key (선택)" style="width:175px;text-transform:none;" />
-          <button class="invite-btn secondary" id="save-sb-btn" type="button">☁️ 실시간 서버 연결</button>
-          <span class="room-code-pill" id="net-mode-badge">동기화: 같은 기기 탭</span>
-        </div>
       </div>
-      <div class="invite-controls">
+      <div class="invite-controls" style="width:100%;">
+        <input class="room-join-input" id="supabase-url-input" placeholder="Supabase URL (선택)" style="width:210px;text-transform:none;" />
+        <button type="button" class="invite-btn secondary" id="copy-sb-url-btn">📋 URL 복사</button>
+        <input class="room-join-input" id="supabase-key-input" placeholder="Supabase Publishable/Anon Key (선택)" style="width:230px;text-transform:none;" />
+        <button type="button" class="invite-btn secondary" id="copy-sb-key-btn">📋 Key 복사</button>
+        <button class="invite-btn secondary" id="connect-supabase-btn">📡 실시간 서버 연결</button>
+        <span class="room-code-pill" id="supabase-sync-status">동기화: 같은 기기 탭</span>
+      </div>
+      <div class="invite-controls" style="width:100%;">
         <span class="room-code-pill" id="room-code-display">방 코드: 로딩중...</span>
         <input class="room-join-input" id="room-join-input" placeholder="방 코드 입력" maxlength="16" />
         <button class="invite-btn secondary" id="join-room-btn">🚪 방 입장</button>
@@ -945,14 +947,46 @@
         <div>
           <div class="card-top">
             <div class="card-icon">💎</div>
-            <span class="card-tag">SIMULATOR · 60S</span>
+            <span class="card-tag">SIMULATOR · 3 ZONES</span>
           </div>
-          <h2 style="margin-top:12px;">젬 & 코인 시뮬레이터 (Simulator)</h2>
-          <p>60초 동안 황금 코인과 레인보우 젬을 쓸어 담고, 자석 오라 범위 업그레이드로 기록을 세우세요.</p>
+          <h2 style="margin-top:12px;">젬 & 코인 시뮬레이터 (3단계 구역)</h2>
+          <p>초원·크리스탈·골드 3개 구역을 이동하며 젬을 모으고 자석 오라 범위와 이동속도를 업그레이드하세요.</p>
         </div>
         <div>
-          <div class="card-meta">조작: 스틱/WASD 이동 · 자석 범위 자동 수집 & 업그레이드</div>
+          <div class="card-meta">조작: 스틱/WASD 이동 · 점프 버튼 자석 업그레이드</div>
           <button class="play-card-btn sim" data-game="simulator" style="margin-top:10px;">시뮬레이터 시작하기</button>
+        </div>
+      </div>
+
+      <!-- 5. 1대1 총게임 (발로란트 스타일 무기 & 갑옷 · 5점 내기) -->
+      <div class="game-card">
+        <div>
+          <div class="card-top">
+            <div class="card-icon">⚔️</div>
+            <span class="card-tag">1V1 DUEL · 5 PTS</span>
+          </div>
+          <h2 style="margin-top:12px;">1대1 총게임 듀얼 (5점 내기)</h2>
+          <p>밴달/오퍼레이터/스펙터/셰리프 4종 무기와 경갑·중갑을 선택하고 엄폐물 맵에서 먼저 5점을 내세요!</p>
+        </div>
+        <div>
+          <div class="card-meta">무기/갑옷 전환 키: [1~4] 총기 · [G] 갑옷 · [발사] 사격</div>
+          <button class="play-card-btn shooter" data-game="duel1v1" style="margin-top:10px;">1대1 총게임 시작하기</button>
+        </div>
+      </div>
+
+      <!-- 6. 블록 레이싱 타임어택 (3 스테이지 고퀄리티 트랙) -->
+      <div class="game-card">
+        <div>
+          <div class="card-top">
+            <div class="card-icon">🏎️</div>
+            <span class="card-tag">RACING · 3 STAGES</span>
+          </div>
+          <h2 style="margin-top:12px;">블록 레이싱 타임어택 (3단계 코스)</h2>
+          <p>부스터 패드와 점프 램프, 허들을 돌파하며 3단계 트랙을 빠르게 완주하는 3D 레이싱 모드입니다.</p>
+        </div>
+        <div>
+          <div class="card-meta">조작: 스틱/WASD 주행 · 점프(2단/허들) · 부스터 패드 가속</div>
+          <button class="play-card-btn" data-game="racing" style="margin-top:10px;">레이싱 시작하기</button>
         </div>
       </div>
     </div>
@@ -965,7 +999,16 @@
 
   <!-- 인게임 상단 HUD -->
   <div class="hud-top" id="game-hud">
-    <div class="stat-group" id="stat-pills"></div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <div class="stat-group" id="stat-pills"></div>
+      <div id="duel-loadout-bar" style="display:none;pointer-events:auto;gap:6px;flex-wrap:wrap;background:rgba(16,24,38,0.82);padding:6px 10px;border-radius:12px;border:1px solid rgba(255,255,255,0.16);">
+        <button type="button" class="preset-btn duel-wep-btn active" data-wep="vandal">🔫 밴달(AR)</button>
+        <button type="button" class="preset-btn duel-wep-btn" data-wep="operator">🎯 오퍼레이터(SR)</button>
+        <button type="button" class="preset-btn duel-wep-btn" data-wep="spectre">⚡ 스펙터(SMG)</button>
+        <button type="button" class="preset-btn duel-wep-btn" data-wep="sheriff">🤠 셰리프(HG)</button>
+        <button type="button" class="preset-btn" id="duel-armor-btn">🛡️ 중갑(50)</button>
+      </div>
+    </div>
     <div class="btn-group">
       <button class="hud-btn" id="cam-view-btn">👁️ 3인칭</button>
       <button class="hud-btn" id="ingame-profile-btn">🧑 ID·스킨</button>
@@ -977,17 +1020,30 @@
   </div>
 
   <!-- 감도 & 성능 최적화 설정 패널 -->
-  <div id="settings-panel">
+  <div id="settings-panel" style="width:300px;">
     <div class="setting-block">
       <div class="setting-label">
-        <span>🎯 시점 회전 감도</span>
-        <span class="accent" id="sens-label">1.0x</span>
+        <span>↔️ 양옆(좌우) 시점 감도</span>
+        <span class="accent" id="yaw-sens-label">1.0x</span>
       </div>
-      <input type="range" id="sens-slider" min="0.2" max="2.5" step="0.1" value="1.0" />
+      <input type="range" id="yaw-sens-slider" min="0.2" max="2.5" step="0.1" value="1.0" style="width:100%;accent-color:#3898ff;cursor:pointer;" />
       <div class="preset-row">
-        <button class="preset-btn sens-preset" data-val="0.6">낮음 0.6x</button>
-        <button class="preset-btn sens-preset active" data-val="1.0">보통 1.0x</button>
-        <button class="preset-btn sens-preset" data-val="1.7">높음 1.7x</button>
+        <button class="preset-btn" id="invert-x-btn">좌우 반전: OFF</button>
+        <button class="preset-btn yaw-preset" data-val="0.7">0.7x</button>
+        <button class="preset-btn yaw-preset" data-val="1.6">1.6x</button>
+      </div>
+    </div>
+
+    <div class="setting-block">
+      <div class="setting-label">
+        <span>↕️ 위아래(상하) 시점 감도</span>
+        <span class="accent" id="pitch-sens-label">1.0x</span>
+      </div>
+      <input type="range" id="pitch-sens-slider" min="0.2" max="2.5" step="0.1" value="1.0" style="width:100%;accent-color:#3898ff;cursor:pointer;" />
+      <div class="preset-row">
+        <button class="preset-btn" id="invert-y-btn">상하 반전: OFF</button>
+        <button class="preset-btn pitch-preset" data-val="0.7">0.7x</button>
+        <button class="preset-btn pitch-preset" data-val="1.6">1.6x</button>
       </div>
     </div>
 
@@ -1342,18 +1398,41 @@
     const sensLabel = document.getElementById('sens-label');
     const perfLabel = document.getElementById('perf-label');
 
-    // --- 감도 및 성능 설정 ---
-    let camSensitivity = THREE.MathUtils.clamp(parseFloat(localStorage.getItem('blox_hub_sens') || '1.0'), 0.2, 2.5);
+    // --- 감도(양옆/위아래/반전) 및 성능 설정 ---
+    const yawSensSlider = document.getElementById('yaw-sens-slider');
+    const pitchSensSlider = document.getElementById('pitch-sens-slider');
+    const yawSensLabel = document.getElementById('yaw-sens-label');
+    const pitchSensLabel = document.getElementById('pitch-sens-label');
+    const invertXBtn = document.getElementById('invert-x-btn');
+    const invertYBtn = document.getElementById('invert-y-btn');
+
+    let yawSensitivity = THREE.MathUtils.clamp(parseFloat(localStorage.getItem('blox_hub_yaw_sens') || localStorage.getItem('blox_hub_sens') || '1.0'), 0.2, 2.5);
+    let pitchSensitivity = THREE.MathUtils.clamp(parseFloat(localStorage.getItem('blox_hub_pitch_sens') || localStorage.getItem('blox_hub_sens') || '1.0'), 0.2, 2.5);
+    let invertX = localStorage.getItem('blox_hub_inv_x') === '1';
+    let invertY = localStorage.getItem('blox_hub_inv_y') === '1';
     let perfMode = localStorage.getItem('blox_hub_perf') || 'auto';
 
-    function applySensitivity(val) {
-      camSensitivity = THREE.MathUtils.clamp(Number(val), 0.2, 2.5);
-      sensSlider.value = camSensitivity.toFixed(1);
-      sensLabel.textContent = `${camSensitivity.toFixed(1)}x`;
-      localStorage.setItem('blox_hub_sens', camSensitivity.toFixed(1));
-      document.querySelectorAll('.sens-preset').forEach(b => {
-        b.classList.toggle('active', Math.abs(parseFloat(b.dataset.val) - camSensitivity) < 0.06);
-      });
+    function applyYawSensitivity(val) {
+      yawSensitivity = THREE.MathUtils.clamp(Number(val), 0.2, 2.5);
+      yawSensSlider.value = yawSensitivity.toFixed(1);
+      yawSensLabel.textContent = `${yawSensitivity.toFixed(1)}x`;
+      localStorage.setItem('blox_hub_yaw_sens', yawSensitivity.toFixed(1));
+    }
+
+    function applyPitchSensitivity(val) {
+      pitchSensitivity = THREE.MathUtils.clamp(Number(val), 0.2, 2.5);
+      pitchSensSlider.value = pitchSensitivity.toFixed(1);
+      pitchSensLabel.textContent = `${pitchSensitivity.toFixed(1)}x`;
+      localStorage.setItem('blox_hub_pitch_sens', pitchSensitivity.toFixed(1));
+    }
+
+    function applyInvertButtons() {
+      invertXBtn.textContent = `좌우 반전: ${invertX ? 'ON' : 'OFF'}`;
+      invertXBtn.classList.toggle('active', invertX);
+      invertYBtn.textContent = `상하 반전: ${invertY ? 'ON' : 'OFF'}`;
+      invertYBtn.classList.toggle('active', invertY);
+      localStorage.setItem('blox_hub_inv_x', invertX ? '1' : '0');
+      localStorage.setItem('blox_hub_inv_y', invertY ? '1' : '0');
     }
 
     function applyPerformanceMode(mode) {
@@ -1379,7 +1458,9 @@
       });
     }
 
-    applySensitivity(camSensitivity);
+    applyYawSensitivity(yawSensitivity);
+    applyPitchSensitivity(pitchSensitivity);
+    applyInvertButtons();
     applyPerformanceMode(perfMode);
 
     let toastTimer = null;
@@ -1496,106 +1577,7 @@
 
     let roomCode = getOrCreateRoomCode();
     let netChannel = null;
-    let sbSocket = null;
-    let sbJoined = false;
-    let sbUrl = (localStorage.getItem('blox_sb_url') || '').trim();
-    let sbKey = (localStorage.getItem('blox_sb_key') || '').trim();
     const remotePlayers = new Map(); // peerId -> { rig, nameTag, nick, appearanceKey, pos, yaw, mode, lastSeen, speed, grounded }
-
-    function setNetModeBadge(text, activeCloud = false) {
-      const el = document.getElementById('net-mode-badge');
-      if (!el) return;
-      el.textContent = text;
-      el.style.color = activeCloud ? '#63e6be' : '#69e2ff';
-    }
-
-    function sendRealtimePayload(payload) {
-      if (netChannel) {
-        try { netChannel.postMessage(payload); } catch (_) {}
-      }
-      if (sbSocket && sbSocket.readyState === WebSocket.OPEN && sbJoined) {
-        try {
-          sbSocket.send(JSON.stringify({
-            topic: 'realtime:room-' + roomCode,
-            event: 'broadcast',
-            payload: {
-              type: 'player_sync',
-              event: payload.type,
-              payload: payload
-            },
-            ref: String(Date.now())
-          }));
-        } catch (_) {}
-      }
-    }
-
-    function handleIncomingPeerPayload(msg) {
-      if (!msg || msg.peerId === peerId || msg.roomCode !== roomCode) return;
-      if (msg.type === 'state') {
-        const entry = ensureRemoteRig(msg.peerId, msg.nick, msg.appearance);
-        const prevX = entry.pos.x;
-        const prevZ = entry.pos.z;
-        entry.pos.set(msg.x, msg.y, msg.z);
-        entry.yaw = msg.yaw;
-        entry.mode = msg.mode;
-        entry.grounded = msg.grounded !== false;
-        entry.speed = Math.hypot(entry.pos.x - prevX, entry.pos.z - prevZ) * 18;
-        refreshRoomUI();
-      } else if (msg.type === 'bye') {
-        const existing = remotePlayers.get(msg.peerId);
-        if (existing && existing.rig.root.parent) existing.rig.root.parent.remove(existing.rig.root);
-        remotePlayers.delete(msg.peerId);
-        refreshRoomUI();
-      }
-    }
-
-    function connectSupabaseRoom() {
-      if (sbSocket) {
-        try { sbSocket.close(); } catch (_) {}
-        sbSocket = null;
-      }
-      sbJoined = false;
-      const cleanUrl = sbUrl.replace(/\/+$/, '');
-      if (!cleanUrl || !sbKey || !cleanUrl.startsWith('https://')) {
-        setNetModeBadge('동기화: 같은 기기 탭', false);
-        return;
-      }
-      const wsBase = cleanUrl.replace(/^https:\/\//, 'wss://') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(sbKey) + '&vsn=1.0.0';
-      setNetModeBadge('동기화: 서버 연결중...', false);
-      try {
-        sbSocket = new WebSocket(wsBase);
-        sbSocket.onopen = () => {
-          sbJoined = true;
-          sbSocket.send(JSON.stringify({
-            topic: 'realtime:room-' + roomCode,
-            event: 'phx_join',
-            payload: { config: { broadcast: { self: false, ack: false } } },
-            ref: 'join-' + roomCode
-          }));
-          setNetModeBadge('동기화: 🌐 원격 실시간 ON', true);
-          broadcastPlayerState();
-        };
-        sbSocket.onmessage = (ev) => {
-          try {
-            const data = JSON.parse(ev.data);
-            if (data && data.event === 'broadcast' && data.payload) {
-              const inner = data.payload.payload || data.payload;
-              handleIncomingPeerPayload(inner);
-            }
-          } catch (_) {}
-        };
-        sbSocket.onclose = () => {
-          sbJoined = false;
-          setNetModeBadge('동기화: 같은 기기 탭', false);
-        };
-        sbSocket.onerror = () => {
-          sbJoined = false;
-          setNetModeBadge('동기화: 연결 실패(로컬만)', false);
-        };
-      } catch (_) {
-        setNetModeBadge('동기화: 같은 기기 탭', false);
-      }
-    }
 
     function makeNameSprite(labelText) {
       const c = document.createElement('canvas');
@@ -1711,10 +1693,26 @@
       if ('BroadcastChannel' in window) {
         netChannel = new BroadcastChannel('blox_arcade_room_' + roomCode);
         netChannel.onmessage = (ev) => {
-          handleIncomingPeerPayload(ev.data);
+          const msg = ev.data;
+          if (!msg || msg.peerId === peerId || msg.roomCode !== roomCode) return;
+          if (msg.type === 'state') {
+            const entry = ensureRemoteRig(msg.peerId, msg.nick, msg.appearance);
+            const prevX = entry.pos.x;
+            const prevZ = entry.pos.z;
+            entry.pos.set(msg.x, msg.y, msg.z);
+            entry.yaw = msg.yaw;
+            entry.mode = msg.mode;
+            entry.grounded = msg.grounded !== false;
+            entry.speed = Math.hypot(entry.pos.x - prevX, entry.pos.z - prevZ) * 18;
+            refreshRoomUI();
+          } else if (msg.type === 'bye') {
+            const existing = remotePlayers.get(msg.peerId);
+            if (existing && existing.rig.root.parent) existing.rig.root.parent.remove(existing.rig.root);
+            remotePlayers.delete(msg.peerId);
+            refreshRoomUI();
+          }
         };
       }
-      connectSupabaseRoom();
       refreshRoomUI();
     }
 
@@ -1727,8 +1725,9 @@
     }
 
     function broadcastPlayerState() {
+      if (!netChannel) return;
       const pose = getCurrentPlayerPose();
-      sendRealtimePayload({
+      netChannel.postMessage({
         type: 'state',
         roomCode,
         peerId,
@@ -1794,10 +1793,83 @@
         showToast('⚠️ 3자 이상의 방 코드를 입력해 주세요');
         return;
       }
-      sendRealtimePayload({ type: 'bye', roomCode, peerId });
+      if (netChannel) {
+        try { netChannel.postMessage({ type: 'bye', roomCode, peerId }); } catch (_) {}
+      }
       roomCode = clean.slice(0, 16);
       try { history.replaceState(null, '', `?room=${roomCode}#room=${roomCode}`); } catch (_) {}
-      connectRoomChannel();
+      
+    // Supabase URL & Key 저장 및 실시간 연결 상태 갱신
+    const sbUrlInput = document.getElementById('supabase-url-input');
+    const sbKeyInput = document.getElementById('supabase-key-input');
+    const sbSyncStatus = document.getElementById('supabase-sync-status');
+    const connectSbBtn = document.getElementById('connect-supabase-btn');
+
+    const DEFAULT_SB_URL = 'https://udxrdaczdvippxxzjwlo.supabase.co';
+    const DEFAULT_SB_KEY = 'sb_publishable_yzzYqPH_0lEF507aJRdIFA_5EL9hdvA';
+
+    if (sbUrlInput && sbKeyInput) {
+      sbUrlInput.value = localStorage.getItem('blox_sb_url') || DEFAULT_SB_URL;
+      sbKeyInput.value = localStorage.getItem('blox_sb_key') || DEFAULT_SB_KEY;
+      if (sbUrlInput.value.trim() && sbKeyInput.value.trim() && sbSyncStatus) {
+        sbSyncStatus.textContent = '동기화: Supabase 설정됨';
+      }
+    }
+
+    async function copyTextHelper(textToCopy, label) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(textToCopy);
+        } else {
+          const tmp = document.createElement('input');
+          tmp.value = textToCopy;
+          document.body.appendChild(tmp);
+          tmp.select();
+          document.execCommand('copy');
+          document.body.removeChild(tmp);
+        }
+        showToast(`📋 ${label} 복사 완료!`);
+      } catch (_) {
+        showToast(`${label}: ${textToCopy}`);
+      }
+    }
+
+    const copySbUrlBtn = document.getElementById('copy-sb-url-btn');
+    if (copySbUrlBtn) {
+      copySbUrlBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const val = (sbUrlInput && sbUrlInput.value.trim()) ? sbUrlInput.value.trim() : DEFAULT_SB_URL;
+        if (sbUrlInput) sbUrlInput.value = val;
+        copyTextHelper(val, 'Supabase URL');
+      });
+    }
+
+    const copySbKeyBtn = document.getElementById('copy-sb-key-btn');
+    if (copySbKeyBtn) {
+      copySbKeyBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const val = (sbKeyInput && sbKeyInput.value.trim()) ? sbKeyInput.value.trim() : DEFAULT_SB_KEY;
+        if (sbKeyInput) sbKeyInput.value = val;
+        copyTextHelper(val, 'Publishable(Anon) Key');
+      });
+    }
+    if (connectSbBtn) {
+      connectSbBtn.addEventListener('click', () => {
+        const u = (sbUrlInput ? sbUrlInput.value : '').trim();
+        const k = (sbKeyInput ? sbKeyInput.value : '').trim();
+        localStorage.setItem('blox_sb_url', u);
+        localStorage.setItem('blox_sb_key', k);
+        if (u && k) {
+          if (sbSyncStatus) sbSyncStatus.textContent = '동기화: Supabase 준비됨';
+          showToast('📡 Supabase URL 및 공개 키가 저장되었습니다');
+        } else {
+          if (sbSyncStatus) sbSyncStatus.textContent = '동기화: 같은 기기 탭';
+          showToast('ℹ️ URL과 키를 입력하면 외부 기기 동기화 설정이 저장됩니다');
+        }
+      });
+    }
+
+    connectRoomChannel();
       broadcastPlayerState();
       showToast(`🚪 ${roomCode} 방에 입장했습니다`);
     }
@@ -1822,7 +1894,9 @@
     }
 
     function createNewRoom() {
-      sendRealtimePayload({ type: 'bye', roomCode, peerId });
+      if (netChannel) {
+        try { netChannel.postMessage({ type: 'bye', roomCode, peerId }); } catch (_) {}
+      }
       roomCode = 'BLX-' + Math.random().toString(36).substring(2, 6).toUpperCase();
       try { history.replaceState(null, '', `?room=${roomCode}#room=${roomCode}`); } catch (_) {}
       connectRoomChannel();
@@ -1934,7 +2008,9 @@
     });
 
     window.addEventListener('beforeunload', () => {
-      sendRealtimePayload({ type: 'bye', roomCode, peerId });
+      if (netChannel) {
+        try { netChannel.postMessage({ type: 'bye', roomCode, peerId }); } catch (_) {}
+      }
     });
 
     let camYaw = 0;
@@ -2009,16 +2085,17 @@
       prevLookPointer = { x: e.clientX, y: e.clientY };
       lookMovedDist += Math.hypot(dx, dy);
 
-      const speed = 0.0068 * camSensitivity;
-      camYaw -= dx * speed;
-      const pitchMin = (activeGame === 'shooter' || isFirstPerson) ? -0.75 : 0.08;
-      const pitchMax = (activeGame === 'shooter' || isFirstPerson) ? 0.85 : 1.15;
-      camPitch = THREE.MathUtils.clamp(camPitch - dy * speed * 0.85, pitchMin, pitchMax);
+      const yawStep = 0.0068 * yawSensitivity * (invertX ? 1 : -1);
+      const pitchStep = 0.0062 * pitchSensitivity * (invertY ? 1 : -1);
+      camYaw += dx * yawStep;
+      const pitchMin = (activeGame === 'shooter' || activeGame === 'duel1v1' || isFirstPerson) ? -0.75 : 0.08;
+      const pitchMax = (activeGame === 'shooter' || activeGame === 'duel1v1' || isFirstPerson) ? 0.85 : 1.15;
+      camPitch = THREE.MathUtils.clamp(camPitch + dy * pitchStep, pitchMin, pitchMax);
     });
 
     canvas.addEventListener('pointerup', (e) => {
       if (e.pointerId === lookPointerId) {
-        if (activeGame === 'shooter' && lookMovedDist < 10 && !isGameEnded) {
+        if ((activeGame === 'shooter' || activeGame === 'duel1v1') && lookMovedDist < 10 && !isGameEnded) {
           shootBullet();
         }
         lookPointerId = null;
@@ -2036,8 +2113,13 @@
         e.preventDefault();
         handleJumpAction();
       }
-      if (e.code === 'KeyF' && activeGame === 'shooter') {
-        shootBullet();
+      if (e.code === 'KeyF' && (activeGame === 'shooter' || activeGame === 'duel1v1')) { shootBullet(); }
+      if (activeGame === 'duel1v1' && !isGameEnded) {
+        if (e.code === 'Digit1') { duel.weapon = 'vandal'; syncDuelLoadoutUI(); showToast('🔫 밴달(AR) 장착'); }
+        if (e.code === 'Digit2') { duel.weapon = 'operator'; syncDuelLoadoutUI(); showToast('🎯 오퍼레이터(SR) 장착'); }
+        if (e.code === 'Digit3') { duel.weapon = 'spectre'; syncDuelLoadoutUI(); showToast('⚡ 스펙터(SMG) 장착'); }
+        if (e.code === 'Digit4') { duel.weapon = 'sheriff'; syncDuelLoadoutUI(); showToast('🤠 셰리프(HG) 장착'); }
+        if (e.code === 'KeyG') { applyDuelArmor(duel.armorTier === 'heavy' ? 'light' : 'heavy'); }
       }
     });
 
@@ -2394,6 +2476,7 @@
     }
 
     function shootBullet() {
+      if (activeGame === 'duel1v1') { shootDuelWeapon(); return; }
       if (activeGame !== 'shooter' || isGameEnded || shooter.fireCooldown > 0) return;
       shooter.fireCooldown = 0.16;
 
@@ -2760,14 +2843,478 @@
       `;
     }
 
+
+    // =========================================================
+    // 5. 1V1 총게임 듀얼 (발로란트 참고 무기 4종 + 경갑/중갑 + 5점 내기)
+    // =========================================================
+    const DUEL_WEAPONS = {
+      vandal: { name: '밴달(AR)', dmg: 34, cooldown: 0.14, speed: 74, color: '#69e2ff' },
+      operator: { name: '오퍼레이터(SR)', dmg: 95, cooldown: 0.72, speed: 110, color: '#ff6b6b' },
+      spectre: { name: '스펙터(SMG)', dmg: 18, cooldown: 0.08, speed: 66, color: '#63e6be' },
+      sheriff: { name: '셰리프(HG)', dmg: 52, cooldown: 0.34, speed: 82, color: '#ffd43b' }
+    };
+
+    let duel = {
+      pos: new THREE.Vector3(0, 2.2, 20),
+      vel: new THREE.Vector3(),
+      grounded: true,
+      hp: 100,
+      armor: 50,
+      armorTier: 'heavy', // 'light' (25) or 'heavy' (50)
+      weapon: 'vandal',
+      myScore: 0,
+      oppScore: 0,
+      targetScore: 5,
+      fireCooldown: 0,
+      bullets: [],
+      obstacles: [],
+      rivalRig: null,
+      rivalPos: new THREE.Vector3(0, 0, -20),
+      rivalVel: new THREE.Vector3(0, 0, 2.2),
+      rivalHp: 100,
+      rivalArmor: 50,
+      rivalRespawnTimer: 0
+    };
+
+    function syncDuelLoadoutUI() {
+      document.querySelectorAll('.duel-wep-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.wep === duel.weapon);
+      });
+      const armorBtn = document.getElementById('duel-armor-btn');
+      if (armorBtn) {
+        armorBtn.textContent = duel.armorTier === 'heavy' ? '🛡️ 중갑(50)' : '🦺 경갑(25)';
+      }
+    }
+
+    function applyDuelArmor(tier) {
+      duel.armorTier = tier === 'light' ? 'light' : 'heavy';
+      duel.armor = duel.armorTier === 'heavy' ? 50 : 25;
+      syncDuelLoadoutUI();
+      showToast(duel.armorTier === 'heavy' ? '🛡️ 중갑(50) 장착!' : '🦺 경갑(25) 장착!');
+    }
+
+    function damageDuelTarget(isRival, rawDmg) {
+      if (isGameEnded) return;
+      if (isRival) {
+        let rem = rawDmg;
+        if (duel.rivalArmor > 0) {
+          const absorbed = Math.min(duel.rivalArmor, rem * 0.65);
+          duel.rivalArmor -= absorbed;
+          rem -= absorbed;
+        }
+        duel.rivalHp -= rem;
+        if (duel.rivalHp <= 0) {
+          duel.myScore++;
+          duel.rivalHp = 100;
+          duel.rivalArmor = duel.armorTier === 'heavy' ? 50 : 25;
+          duel.rivalPos.set((Math.random() - 0.5) * 24, 0, -20);
+          showToast(`🎯 상대 처치! 점수 ${duel.myScore} : ${duel.oppScore}`);
+          if (duel.myScore >= duel.targetScore) {
+            isGameEnded = true;
+            saveBest('duel_wins', duel.myScore, false);
+            openEndModal('🏆 1대1 총게임 승리!', `${duel.targetScore}점을 먼저 달성해 승리했습니다!`, '내 점수', `${duel.myScore}점`, '상대 점수', `${duel.oppScore}점`);
+          }
+        }
+      } else {
+        let rem = rawDmg;
+        if (duel.armor > 0) {
+          const absorbed = Math.min(duel.armor, rem * 0.65);
+          duel.armor -= absorbed;
+          rem -= absorbed;
+        }
+        duel.hp -= rem;
+        if (duel.hp <= 0) {
+          duel.oppScore++;
+          duel.hp = 100;
+          duel.armor = duel.armorTier === 'heavy' ? 50 : 25;
+          duel.pos.set((Math.random() - 0.5) * 18, 2.2, 20);
+          showToast(`💥 피격! 점수 ${duel.myScore} : ${duel.oppScore}`);
+          if (duel.oppScore >= duel.targetScore) {
+            isGameEnded = true;
+            openEndModal('😵 5점 내기 패배...', '상대가 먼저 5점에 도달했습니다. 무기·갑옷을 바꿔 재도전해 보세요!', '내 점수', `${duel.myScore}점`, '상대 점수', `${duel.oppScore}점`);
+          }
+        }
+      }
+    }
+
+    function initDuel1v1() {
+      clearSceneMode();
+      scene.background = new THREE.Color('#131b2e');
+      scene.fog = new THREE.FogExp2('#131b2e', 0.008);
+      isGameEnded = false;
+      camYaw = 0;
+      camPitch = 0.06;
+
+      duel.pos.set(0, 2.2, 20);
+      duel.vel.set(0, 0, 0);
+      duel.grounded = true;
+      duel.hp = 100;
+      duel.armorTier = 'heavy';
+      duel.armor = 50;
+      duel.weapon = 'vandal';
+      duel.myScore = 0;
+      duel.oppScore = 0;
+      duel.fireCooldown = 0;
+      duel.bullets = [];
+      duel.obstacles = [];
+      duel.rivalHp = 100;
+      duel.rivalArmor = 50;
+      duel.rivalPos.set(0, 0, -20);
+      duel.rivalVel.set(3.8, 0, 0);
+      syncDuelLoadoutUI();
+
+      const arenaFloor = new THREE.Mesh(
+        sharedGeo.box,
+        new THREE.MeshStandardMaterial({ color: '#24344d', roughness: 0.65 })
+      );
+      arenaFloor.scale.set(54, 1, 58);
+      arenaFloor.position.set(0, -0.5, 0);
+      arenaFloor.receiveShadow = true;
+      modeGroup.add(arenaFloor);
+
+      const grid = new THREE.GridHelper(54, 27, 0x3898ff, 0x334766);
+      grid.position.set(0, 0.01, 0);
+      modeGroup.add(grid);
+
+      // 맵 장애물(발로란트 스타일 엄폐물 배치)
+      const obsMat = new THREE.MeshStandardMaterial({ color: '#3b82f6', roughness: 0.42 });
+      const hiMat = new THREE.MeshStandardMaterial({ color: '#f59f00', roughness: 0.42 });
+      const blocks = [
+        [0, 1.5, 0, 7, 3.0, 2.2, obsMat],
+        [-10, 1.3, 8, 4.5, 2.6, 2.0, obsMat],
+        [10, 1.3, 8, 4.5, 2.6, 2.0, obsMat],
+        [-10, 1.3, -8, 4.5, 2.6, 2.0, obsMat],
+        [10, 1.3, -8, 4.5, 2.6, 2.0, obsMat],
+        [0, 1.1, 13, 3.6, 2.2, 1.5, hiMat],
+        [0, 1.1, -13, 3.6, 2.2, 1.5, hiMat]
+      ];
+      for (const [x, y, z, w, h, d, mat] of blocks) {
+        const m = new THREE.Mesh(sharedGeo.box, mat);
+        m.scale.set(w, h, d);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        modeGroup.add(m);
+        duel.obstacles.push({ x, y, z, w, h, d });
+      }
+
+      duel.rivalRig = createCharacterMesh('#ff4d6d', '#1f2937', '#ffd43b', 'visor');
+      duel.rivalRig.root.position.copy(duel.rivalPos);
+      modeGroup.add(duel.rivalRig.root);
+    }
+
+    function shootDuelWeapon() {
+      if (activeGame !== 'duel1v1' || isGameEnded || duel.fireCooldown > 0) return;
+      const spec = DUEL_WEAPONS[duel.weapon] || DUEL_WEAPONS.vandal;
+      duel.fireCooldown = spec.cooldown;
+
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      const bMesh = new THREE.Mesh(sharedGeo.bullet, new THREE.MeshBasicMaterial({ color: spec.color }));
+      bMesh.position.copy(camera.position).addScaledVector(dir, 1.2);
+      modeGroup.add(bMesh);
+
+      duel.bullets.push({
+        mesh: bMesh,
+        vel: dir.multiplyScalar(spec.speed),
+        dmg: spec.dmg,
+        life: 1.35
+      });
+    }
+
+    function updateDuel1v1(dt, elapsed) {
+      if (duel.fireCooldown > 0) duel.fireCooldown -= dt;
+
+      let fIn = -joyVec.y + ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0) - ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0);
+      let rIn = joyVec.x + ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
+
+      const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+      const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+      const move = new THREE.Vector3().addScaledVector(fwd, fIn).addScaledVector(right, rIn);
+      if (move.lengthSq() > 0.001) move.normalize();
+
+      duel.vel.x = THREE.MathUtils.lerp(duel.vel.x, move.x * 12.2, Math.min(1, 16 * dt));
+      duel.vel.z = THREE.MathUtils.lerp(duel.vel.z, move.z * 12.2, Math.min(1, 16 * dt));
+      duel.vel.y -= 26 * dt;
+
+      const nextX = THREE.MathUtils.clamp(duel.pos.x + duel.vel.x * dt, -24, 24);
+      const nextZ = THREE.MathUtils.clamp(duel.pos.z + duel.vel.z * dt, -26, 26);
+
+      // 장애물 측면 충돌 방지
+      let blockedX = false;
+      let blockedZ = false;
+      for (const ob of duel.obstacles) {
+        if (Math.abs(nextX - ob.x) < ob.w * 0.5 + 0.55 && Math.abs(duel.pos.z - ob.z) < ob.d * 0.5 + 0.55 && duel.pos.y - 2.2 < ob.h) {
+          blockedX = true;
+        }
+        if (Math.abs(duel.pos.x - ob.x) < ob.w * 0.5 + 0.55 && Math.abs(nextZ - ob.z) < ob.d * 0.5 + 0.55 && duel.pos.y - 2.2 < ob.h) {
+          blockedZ = true;
+        }
+      }
+      if (!blockedX) duel.pos.x = nextX;
+      if (!blockedZ) duel.pos.z = nextZ;
+
+      duel.pos.y += duel.vel.y * dt;
+      if (duel.pos.y <= 2.2) {
+        duel.pos.y = 2.2;
+        duel.vel.y = 0;
+        duel.grounded = true;
+      }
+
+      camera.position.copy(duel.pos);
+      const lookDir = new THREE.Vector3(
+        -Math.sin(camYaw) * Math.cos(camPitch),
+        Math.sin(camPitch),
+        -Math.cos(camYaw) * Math.cos(camPitch)
+      );
+      camera.lookAt(camera.position.clone().add(lookDir));
+
+      // 상대(실시간 연결된 친구가 있으면 그 위치 사용, 없으면 스파링 봇 이동/사격)
+      const remoteEntries = Array.from(remotePlayers.values()).filter(r => r.mode === 'duel1v1' && (performance.now() - r.lastSeen < 5000));
+      if (remoteEntries.length > 0) {
+        const peer = remoteEntries[0];
+        duel.rivalPos.lerp(peer.pos, Math.min(1, 14 * dt));
+        duel.rivalRig.root.position.copy(duel.rivalPos);
+        duel.rivalRig.root.rotation.y = peer.yaw;
+        animateCharacterLimbs(duel.rivalRig, peer.grounded, peer.speed, elapsed, dt);
+      } else if (!isGameEnded) {
+        duel.rivalPos.x += duel.rivalVel.x * dt;
+        if (Math.abs(duel.rivalPos.x) > 19) duel.rivalVel.x *= -1;
+        const toPlayer = new THREE.Vector3(duel.pos.x - duel.rivalPos.x, 0, duel.pos.z - duel.rivalPos.z);
+        const dist = toPlayer.length();
+        if (dist > 0.1) {
+          toPlayer.divideScalar(dist);
+          duel.rivalPos.addScaledVector(toPlayer, 3.6 * dt);
+          duel.rivalRig.root.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
+        }
+        duel.rivalRig.root.position.copy(duel.rivalPos);
+        animateCharacterLimbs(duel.rivalRig, true, 4.5, elapsed, dt);
+
+        if (dist < 22 && Math.sin(elapsed * 2.4) > 0.92) {
+          damageDuelTarget(false, 9 * dt);
+        }
+      }
+
+      for (let i = duel.bullets.length - 1; i >= 0; i--) {
+        const b = duel.bullets[i];
+        b.life -= dt;
+        b.mesh.position.addScaledVector(b.vel, dt);
+
+        let hitObs = false;
+        for (const ob of duel.obstacles) {
+          if (Math.abs(b.mesh.position.x - ob.x) <= ob.w * 0.5 &&
+              Math.abs(b.mesh.position.y - ob.y) <= ob.h * 0.5 &&
+              Math.abs(b.mesh.position.z - ob.z) <= ob.d * 0.5) {
+            hitObs = true;
+            break;
+          }
+        }
+
+        const rivalCenter = duel.rivalPos.clone().add(new THREE.Vector3(0, 1.8, 0));
+        if (!hitObs && b.mesh.position.distanceToSquared(rivalCenter) < 2.5) {
+          damageDuelTarget(true, b.dmg);
+          modeGroup.remove(b.mesh);
+          duel.bullets.splice(i, 1);
+          continue;
+        }
+
+        if (hitObs || b.life <= 0) {
+          modeGroup.remove(b.mesh);
+          duel.bullets.splice(i, 1);
+        }
+      }
+
+      const wSpec = DUEL_WEAPONS[duel.weapon] || DUEL_WEAPONS.vandal;
+      statPills.innerHTML = `
+        <div class="pill">⚔️ 스코어 <span class="val">${duel.myScore} : ${duel.oppScore} (목표 ${duel.targetScore})</span></div>
+        <div class="pill">❤️ 체력 <span class="val">${Math.ceil(duel.hp)}</span></div>
+        <div class="pill">🛡️ 갑옷 <span class="val">${Math.ceil(duel.armor)}</span></div>
+        <div class="pill">🔫 무기 <span class="val">${wSpec.name}</span></div>
+      `;
+    }
+
+    // =========================================================
+    // 6. 블록 레이싱 타임어택 (3 스테이지/코스 고퀄리티 트랙)
+    // =========================================================
+    let racing = {
+      char: null,
+      pos: new THREE.Vector3(0, 0.7, 0),
+      vel: new THREE.Vector3(),
+      yaw: 0,
+      grounded: false,
+      jumps: 2,
+      stage: 1,
+      time: 0,
+      pads: [],
+      hurdles: [],
+      stageGoals: []
+    };
+
+    function initRacing() {
+      clearSceneMode();
+      scene.background = new THREE.Color('#4dabf7');
+      scene.fog = new THREE.FogExp2('#4dabf7', 0.005);
+      isGameEnded = false;
+      camYaw = 0;
+      camPitch = 0.34;
+
+      racing.pos.set(0, 0.7, 0);
+      racing.vel.set(0, 0, 0);
+      racing.yaw = 0;
+      racing.grounded = false;
+      racing.jumps = 2;
+      racing.stage = 1;
+      racing.time = 0;
+      racing.pads = [];
+      racing.hurdles = [];
+      racing.stageGoals = [];
+
+      const rc = getMyCharColors();
+      racing.char = createCharacterMesh(rc.body, rc.pants, rc.head, rc.style);
+      modeGroup.add(racing.char.root);
+
+      const addTrack = (x, y, z, w, h, d, color) => {
+        const m = new THREE.Mesh(sharedGeo.box, new THREE.MeshStandardMaterial({ color, roughness: 0.5 }));
+        m.scale.set(w, h, d);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        modeGroup.add(m);
+      };
+
+      const addBoost = (x, y, z) => {
+        const m = new THREE.Mesh(sharedGeo.box, new THREE.MeshStandardMaterial({ color: '#20c997', emissive: '#12b886', emissiveIntensity: 0.45 }));
+        m.scale.set(3.2, 0.25, 4.0);
+        m.position.set(x, y + 0.15, z);
+        modeGroup.add(m);
+        racing.pads.push({ x, y, z, r: 2.5 });
+      };
+
+      const addHurdle = (x, y, z, w = 5.5) => {
+        const m = new THREE.Mesh(sharedGeo.box, new THREE.MeshStandardMaterial({ color: '#ff5252', emissive: '#e03131', emissiveIntensity: 0.25 }));
+        m.scale.set(w, 1.1, 0.8);
+        m.position.set(x, y + 0.55, z);
+        m.castShadow = true;
+        modeGroup.add(m);
+        racing.hurdles.push({ x, y, z, w });
+      };
+
+      // 스테이지 1: 네온 스타트 직선 코스
+      addTrack(0, 0, -22, 12, 1.2, 46, '#334155');
+      addBoost(0, 0.6, -16);
+      addHurdle(0, 0.6, -30, 7.0);
+      racing.stageGoals.push({ stage: 1, z: -44, nextSpawn: new THREE.Vector3(0, 1.2, -48) });
+
+      // 스테이지 2: 스카이 점프 & 지그재그 부스트 코스
+      addTrack(0, 0.6, -68, 13, 1.2, 46, '#1e3a8a');
+      addBoost(-3.2, 1.2, -58);
+      addHurdle(2.0, 1.2, -72, 6.5);
+      addBoost(3.2, 1.2, -84);
+      racing.stageGoals.push({ stage: 2, z: -90, nextSpawn: new THREE.Vector3(0, 1.8, -94) });
+
+      // 스테이지 3: 터보 파이널 결승 트랙
+      addTrack(0, 1.2, -114, 14, 1.2, 48, '#312e81');
+      addBoost(0, 1.8, -104);
+      addHurdle(-2.5, 1.8, -116, 6.0);
+      addHurdle(2.5, 1.8, -126, 6.0);
+      const goalBanner = new THREE.Mesh(sharedGeo.box, new THREE.MeshStandardMaterial({ color: '#ffd43b', emissive: '#fab005', emissiveIntensity: 0.4 }));
+      goalBanner.scale.set(14, 0.4, 3.2);
+      goalBanner.position.set(0, 1.9, -136);
+      modeGroup.add(goalBanner);
+      racing.stageGoals.push({ stage: 3, z: -136, isFinal: true });
+    }
+
+    function updateRacing(dt, elapsed) {
+      if (!isGameEnded) racing.time += dt;
+
+      let fIn = -joyVec.y + ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0) - ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0);
+      let rIn = joyVec.x + ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
+
+      const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+      const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+      const dir = new THREE.Vector3().addScaledVector(fwd, fIn).addScaledVector(right, rIn);
+      const mag = Math.min(1, dir.length());
+      if (dir.lengthSq() > 0.001) dir.normalize();
+
+      const spd = 14.5 * (mag > 0.15 ? mag : 0);
+      racing.vel.x = THREE.MathUtils.lerp(racing.vel.x, dir.x * spd, Math.min(1, 16 * dt));
+      racing.vel.z = THREE.MathUtils.lerp(racing.vel.z, dir.z * spd, Math.min(1, 16 * dt));
+      racing.vel.y -= 28 * dt;
+
+      racing.pos.x = THREE.MathUtils.clamp(racing.pos.x + racing.vel.x * dt, -6.2, 6.2);
+      racing.pos.y += racing.vel.y * dt;
+      racing.pos.z += racing.vel.z * dt;
+
+      const expectedFloorY = racing.stage === 1 ? 0.6 : (racing.stage === 2 ? 1.2 : 1.8);
+      if (racing.pos.y <= expectedFloorY) {
+        racing.pos.y = expectedFloorY;
+        racing.vel.y = 0;
+        racing.grounded = true;
+        racing.jumps = 2;
+      }
+
+      for (const pad of racing.pads) {
+        if (Math.hypot(racing.pos.x - pad.x, racing.pos.z - pad.z) < pad.r) {
+          racing.pos.z -= 18 * dt;
+          showToast('⚡ 터보 부스터 가속!');
+        }
+      }
+
+      for (const h of racing.hurdles) {
+        if (Math.abs(racing.pos.x - h.x) < h.w * 0.5 && Math.abs(racing.pos.z - h.z) < 0.7 && racing.pos.y - expectedFloorY < 1.0) {
+          racing.pos.z += 3.2;
+          showToast('🚧 허들에 걸렸어요! 점프로 뛰어넘으세요');
+        }
+      }
+
+      for (const sg of racing.stageGoals) {
+        if (sg.stage === racing.stage && racing.pos.z <= sg.z) {
+          if (sg.isFinal && !isGameEnded) {
+            isGameEnded = true;
+            saveBest('racing_time', racing.time, true);
+            openEndModal('🏁 3단계 레이싱 완주!', '모든 트랙과 허들을 돌파했습니다!', '완주 기록', `${racing.time.toFixed(1)}s`, '단계', '3 / 3 클리어');
+            return;
+          } else if (!sg.isFinal) {
+            racing.stage = sg.stage + 1;
+            racing.pos.copy(sg.nextSpawn);
+            showToast(`🏎️ 스테이지 ${racing.stage} 트랙 진입!`);
+          }
+        }
+      }
+
+      if (mag > 0.15) racing.yaw = Math.atan2(dir.x, dir.z);
+      racing.char.root.position.copy(racing.pos);
+      racing.char.root.rotation.y = racing.yaw;
+      racing.char.root.visible = !isFirstPerson;
+      animateCharacterLimbs(racing.char, racing.grounded, Math.hypot(racing.vel.x, racing.vel.z), elapsed, dt);
+
+      const target = new THREE.Vector3(racing.pos.x, racing.pos.y + 2.3, racing.pos.z);
+      applyCameraPerspective(target, 10.5, racing.pos.y + 2.75);
+
+      statPills.innerHTML = `
+        <div class="pill">🏎️ 코스 <span class="val">${racing.stage} / 3</span></div>
+        <div class="pill">⏱️ 기록 <span class="val">${racing.time.toFixed(1)}s</span></div>
+        <div class="pill">📏 남은거리 <span class="val">${Math.max(0, Math.round(racing.pos.z + 136))}m</span></div>
+      `;
+    }
+
     function handleJumpAction() {
       if (activeGame === 'obby' && !isGameEnded && obby.jumps > 0) {
         obby.vel.y = obby.jumps === 2 ? 12.8 : 11.4;
         obby.jumps--;
         obby.grounded = false;
-      } else if (activeGame === 'shooter' && !isGameEnded && shooter.grounded) {
-        shooter.vel.y = 11.5;
-        shooter.grounded = false;
+      } else if (activeGame === 'racing' && !isGameEnded && racing.jumps > 0) {
+        racing.vel.y = racing.jumps === 2 ? 13.0 : 11.5;
+        racing.jumps--;
+        racing.grounded = false;
+      } else if ((activeGame === 'shooter' || activeGame === 'duel1v1') && !isGameEnded) {
+        if (activeGame === 'shooter' && shooter.grounded) {
+          shooter.vel.y = 11.5;
+          shooter.grounded = false;
+        } else if (activeGame === 'duel1v1' && duel.grounded) {
+          duel.vel.y = 11.5;
+          duel.grounded = false;
+        }
       } else if (activeGame === 'simulator' && !isGameEnded) {
         buyMagnetUpgrade();
       }
@@ -2775,7 +3322,7 @@
 
     function startGameMode(mode) {
       activeGame = mode;
-      isFirstPerson = (mode === 'shooter');
+      isFirstPerson = (mode === 'shooter' || mode === 'duel1v1');
       updateCamViewButton();
       endModal.classList.remove('active');
       lobbyScreen.classList.add('hidden');
@@ -2784,8 +3331,11 @@
       hudGuide.classList.add('active');
       resetJoystick();
 
-      crosshair.classList.toggle('active', mode === 'shooter');
-      fireBtn.classList.toggle('active', mode === 'shooter');
+      const isAimMode = (mode === 'shooter' || mode === 'duel1v1');
+      crosshair.classList.toggle('active', isAimMode);
+      fireBtn.classList.toggle('active', isAimMode);
+      const duelBar = document.getElementById('duel-loadout-bar');
+      if (duelBar) duelBar.style.display = (mode === 'duel1v1') ? 'flex' : 'none';
 
       if (mode === 'obby') {
         jumpBtn.innerHTML = '점프<br />2단';
@@ -2803,6 +3353,14 @@
         jumpBtn.innerHTML = '자석<br />강화';
         hudGuide.textContent = '화면 밀기 시점 · 스틱으로 젬 수집 · 우측 버튼으로 자석 강화';
         initSimulator();
+      } else if (mode === 'duel1v1') {
+        jumpBtn.innerHTML = '점프<br />↑';
+        hudGuide.textContent = '1대1 5점 내기 · [1~4] 총기 · [G] 경갑/중갑 · 엄폐물 활용';
+        initDuel1v1();
+      } else if (mode === 'racing') {
+        jumpBtn.innerHTML = '점프<br />2단';
+        hudGuide.textContent = '3단계 레이싱 · 부스터 패드 가속 · 허들 점프 돌파';
+        initRacing();
       }
     }
 
@@ -2818,6 +3376,8 @@
       hudGuide.classList.remove('active');
       crosshair.classList.remove('active');
       fireBtn.classList.remove('active');
+      const duelBar = document.getElementById('duel-loadout-bar');
+      if (duelBar) duelBar.style.display = 'none';
       lobbyScreen.classList.remove('hidden');
       renderBestSummary();
     }
@@ -2865,10 +3425,39 @@
     document.getElementById('lobby-settings-btn').addEventListener('click', toggleSettings);
     document.getElementById('ingame-settings-btn').addEventListener('click', toggleSettings);
 
-    sensSlider.addEventListener('input', (e) => applySensitivity(e.target.value));
-    document.querySelectorAll('.sens-preset').forEach(btn => {
-      btn.addEventListener('click', () => applySensitivity(btn.dataset.val));
+    yawSensSlider.addEventListener('input', (e) => applyYawSensitivity(e.target.value));
+    pitchSensSlider.addEventListener('input', (e) => applyPitchSensitivity(e.target.value));
+    document.querySelectorAll('.yaw-preset').forEach(btn => {
+      btn.addEventListener('click', () => applyYawSensitivity(btn.dataset.val));
     });
+    document.querySelectorAll('.pitch-preset').forEach(btn => {
+      btn.addEventListener('click', () => applyPitchSensitivity(btn.dataset.val));
+    });
+    invertXBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      invertX = !invertX;
+      applyInvertButtons();
+    });
+    invertYBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      invertY = !invertY;
+      applyInvertButtons();
+    });
+    document.querySelectorAll('.duel-wep-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        duel.weapon = btn.dataset.wep;
+        syncDuelLoadoutUI();
+        showToast(`${(DUEL_WEAPONS[duel.weapon] || {}).name || duel.weapon} 장착`);
+      });
+    });
+    const duelArmorBtn = document.getElementById('duel-armor-btn');
+    if (duelArmorBtn) {
+      duelArmorBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        applyDuelArmor(duel.armorTier === 'heavy' ? 'light' : 'heavy');
+      });
+    }
     document.querySelectorAll('.perf-preset').forEach(btn => {
       btn.addEventListener('click', () => applyPerformanceMode(btn.dataset.mode));
     });
@@ -2891,6 +3480,8 @@
       else if (activeGame === 'shooter') updateShooter(dt, elapsed);
       else if (activeGame === 'survival') updateSurvival(dt, elapsed);
       else if (activeGame === 'simulator') updateSimulator(dt, elapsed);
+      else if (activeGame === 'duel1v1') updateDuel1v1(dt, elapsed);
+      else if (activeGame === 'racing') updateRacing(dt, elapsed);
 
       if (activeGame) {
         updateRemotePlayers(dt, elapsed);
@@ -2904,16 +3495,6 @@
       }
     }
 
-    document.getElementById('sb-url-input').value = sbUrl;
-    document.getElementById('sb-key-input').value = sbKey;
-    document.getElementById('save-sb-btn').addEventListener('click', () => {
-      sbUrl = document.getElementById('sb-url-input').value.trim();
-      sbKey = document.getElementById('sb-key-input').value.trim();
-      localStorage.setItem('blox_sb_url', sbUrl);
-      localStorage.setItem('blox_sb_key', sbKey);
-      connectSupabaseRoom();
-      showToast(sbUrl && sbKey ? '☁️ 원격 실시간 서버 연결을 시도합니다' : '💻 같은 기기 탭 동기화 모드로 설정되었습니다');
-    });
     window.__hubBooted = true;
     connectRoomChannel();
     renderBestSummary();
