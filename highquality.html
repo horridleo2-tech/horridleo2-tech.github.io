@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BLOX ARCADE 3D — High-Quality Multi-Game Hub</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1220;
+      font-family: 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #game-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* --- 허브 로비 화면 (3D 쇼케이스 배경 투과) --- */
+    #lobby-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(56, 152, 255, 0.24), transparent 44%),
+        radial-gradient(circle at 82% 24%, rgba(255, 92, 124, 0.20), transparent 44%),
+        linear-gradient(160deg, rgba(11, 18, 32, 0.72) 0%, rgba(19, 32, 56, 0.56) 55%, rgba(12, 20, 36, 0.80) 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 20px 22px;
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
+
+    #lobby-screen.hidden {
+      display: none;
+    }
+
+    .lobby-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      max-width: 1140px;
+      width: 100%;
+      margin: 0 auto 10px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #3898ff, #1967e8);
+      display: grid;
+      place-items: center;
+      font-size: 23px;
+      box-shadow: 0 10px 24px rgba(25, 103, 232, 0.45);
+    }
+
+    .brand-title h1 {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .brand-title p {
+      font-size: 12px;
+      color: #b7c9e2;
+      margin-top: 2px;
+    }
+
+    .lobby-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip-btn {
+      background: rgba(18, 30, 52, 0.78);
+      color: #eef5ff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .chip-btn:hover {
+      background: rgba(38, 60, 98, 0.88);
+    }
+
+    .chip-btn:active {
+      transform: scale(0.97);
+    }
+
+    .multi-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(32, 201, 151, 0.2);
+      border: 1px solid rgba(56, 217, 169, 0.5);
+      color: #63e6be;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      backdrop-filter: blur(6px);
+    }
+
+    .invite-bar {
+      max-width: 1140px;
+      width: 100%;
+      margin: 0 auto 6px;
+      background: rgba(15, 25, 44, 0.82);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 12px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .invite-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .invite-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .invite-sub {
+      font-size: 11.5px;
+      color: #9fb2cf;
+    }
+
+    .invite-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .room-code-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #69e2ff;
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .invite-btn {
+      background: linear-gradient(135deg, #20c997, #0ca678);
+      color: #ffffff;
+      border: none;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .invite-btn.secondary {
+      background: rgba(255, 255, 255, 0.14);
+      color: #eef5ff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .room-join-input {
+      background: rgba(10, 17, 30, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      width: 124px;
+      text-transform: uppercase;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .selectable-copy-text {
+      user-select: text !important;
+      -webkit-user-select: text !important;
+      -webkit-touch-callout: default !important;
+      cursor: text;
+      background: rgba(9, 15, 26, 0.85);
+      border: 1px solid rgba(105, 226, 255, 0.35);
+      color: #69e2ff;
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-block;
+      max-width: 100%;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .lobby-grid {
+      max-width: 1140px;
+      width: 100%;
+      margin: 14px auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .game-card {
+      background: rgba(18, 29, 50, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.34);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .game-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(105, 226, 255, 0.65);
+      box-shadow: 0 20px 42px rgba(25, 103, 232, 0.25);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .card-tag {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(105, 226, 255, 0.16);
+      color: #69e2ff;
+    }
+
+    .game-card h2 {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .game-card p {
+      font-size: 12.5px;
+      color: #b7c9e2;
+      line-height: 1.48;
+    }
+
+    .card-meta {
+      font-size: 11.5px;
+      color: #93aac9;
+      background: rgba(10, 17, 30, 0.55);
+      padding: 8px 10px;
+      border-radius: 10px;
+    }
+
+    .play-card-btn {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #3898ff, #1967e8);
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(25, 103, 232, 0.35);
+      transition: transform 0.12s ease;
+    }
+
+    .play-card-btn:active {
+      transform: scale(0.97);
+    }
+
+    .play-card-btn.shooter {
+      background: linear-gradient(135deg, #ff5e7e, #e02d53);
+      box-shadow: 0 8px 20px rgba(224, 45, 83, 0.35);
+    }
+
+    .play-card-btn.survival {
+      background: linear-gradient(135deg, #ff9f1c, #e86f00);
+      box-shadow: 0 8px 20px rgba(232, 111, 0, 0.35);
+    }
+
+    .play-card-btn.sim {
+      background: linear-gradient(135deg, #20c997, #0ca678);
+      box-shadow: 0 8px 20px rgba(12, 166, 120, 0.35);
+    }
+
+    .play-card-btn.racing {
+      background: linear-gradient(135deg, #845ef7, #5f3dc4);
+      box-shadow: 0 8px 20px rgba(95, 61, 196, 0.38);
+    }
+
+    .lobby-footer {
+      max-width: 1140px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #a6bbd8;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(12, 20, 36, 0.65);
+      padding: 10px 14px;
+      border-radius: 12px;
+    }
+
+    /* --- 프로필 모달 --- */
+    #profile-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 14, 24, 0.76);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    #profile-modal.open {
+      display: flex;
+    }
+
+    .studio-card {
+      background: #132038;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      width: min(94vw, 540px);
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+    }
+
+    .studio-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .studio-header h2 {
+      font-size: 19px;
+      font-weight: 900;
+    }
+
+    .studio-section {
+      margin-bottom: 16px;
+    }
+
+    .studio-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #b4c5de;
+      margin-bottom: 8px;
+    }
+
+    .nick-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nick-input {
+      flex: 1;
+      min-width: 140px;
+      background: rgba(10, 17, 30, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .skin-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .skin-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 9px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      justify-content: center;
+    }
+
+    .skin-btn.active {
+      background: rgba(56, 152, 255, 0.28);
+      border-color: #69e2ff;
+    }
+
+    .skin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      flex-shrink: 0;
+    }
+
+    .color-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .color-box {
+      background: rgba(10, 17, 30, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .color-box input[type="color"] {
+      width: 30px;
+      height: 24px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    /* --- 인게임 HUD --- */
+    .hud-top {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 15;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-top.active {
+      display: flex;
+    }
+
+    .stat-group {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: rgba(16, 24, 38, 0.78);
+      backdrop-filter: blur(8px);
+      color: #ffffff;
+      padding: 8px 13px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill span.val {
+      color: #69e2ff;
+      font-weight: 800;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 7px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    button.hud-btn {
+      background: rgba(255, 255, 255, 0.94);
+      color: #152238;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+    }
+
+    button.hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* 인게임 서브 바 (1v1 무기바 / 시뮬레이터 업그레이드 바) */
+    .sub-action-bar {
+      display: none;
+      pointer-events: auto;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: rgba(16, 24, 38, 0.84);
+      backdrop-filter: blur(8px);
+      padding: 6px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    /* 슈터 조준점 & 히트마커 & 스코프 */
+    #crosshair {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 24px;
+      height: 24px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 12;
+      display: none;
+    }
+
+    #crosshair.active {
+      display: block;
+    }
+
+    #crosshair::before,
+    #crosshair::after {
+      content: '';
+      position: absolute;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.65);
+    }
+
+    #crosshair::before {
+      left: 50%;
+      top: 2px;
+      width: 2px;
+      height: 20px;
+      transform: translateX(-50%);
+    }
+
+    #crosshair::after {
+      top: 50%;
+      left: 2px;
+      height: 2px;
+      width: 20px;
+      transform: translateY(-50%);
+    }
+
+    #hitmarker {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 28px;
+      height: 28px;
+      transform: translate(-50%, -50%) rotate(45deg);
+      pointer-events: none;
+      z-index: 13;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+
+    #hitmarker.show {
+      opacity: 1;
+    }
+
+    #hitmarker::before,
+    #hitmarker::after {
+      content: '';
+      position: absolute;
+      background: #ff4757;
+      box-shadow: 0 0 8px rgba(255, 71, 87, 0.9);
+    }
+
+    #hitmarker::before { left: 50%; top: 0; width: 3px; height: 100%; transform: translateX(-50%); }
+    #hitmarker::after { top: 50%; left: 0; height: 3px; width: 100%; transform: translateY(-50%); }
+
+    #sniper-scope {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 11;
+      display: none;
+      background: radial-gradient(circle at center, transparent 34%, rgba(5, 10, 18, 0.94) 35%);
+    }
+
+    #sniper-scope.active {
+      display: block;
+    }
+
+    #redlight-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      box-shadow: inset 0 0 90px 26px rgba(255, 40, 40, 0.72);
+    }
+
+    #redlight-vignette.warn {
+      opacity: 1;
+      box-shadow: inset 0 0 70px 18px rgba(255, 193, 7, 0.55);
+    }
+
+    #redlight-vignette.danger {
+      opacity: 1;
+      box-shadow: inset 0 0 100px 30px rgba(255, 38, 38, 0.8);
+    }
+
+    #countdown-banner {
+      position: fixed;
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 72px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 10px 32px rgba(0, 0, 0, 0.6);
+      z-index: 30;
+      pointer-events: none;
+      display: none;
+    }
+
+    /* 감도 & 그래픽 설정 패널 */
+    #settings-panel {
+      position: fixed;
+      top: 60px;
+      right: 12px;
+      width: 300px;
+      background: rgba(16, 24, 38, 0.94);
+      backdrop-filter: blur(12px);
+      color: #ffffff;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.36);
+      z-index: 45;
+      display: none;
+    }
+
+    #settings-panel.open {
+      display: block;
+    }
+
+    .setting-block {
+      margin-bottom: 12px;
+    }
+
+    .setting-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .setting-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .setting-label span.accent {
+      color: #69e2ff;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .preset-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      padding: 6px 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .preset-btn.active {
+      background: #2d8cff;
+      border-color: #69e2ff;
+    }
+
+    /* 패드/터치 컨트롤 */
+    .touch-controls {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 24px;
+      padding: 0 22px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 16;
+    }
+
+    .touch-controls.active {
+      display: flex;
+    }
+
+    #joystick-zone {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: rgba(16, 24, 38, 0.42);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(6px);
+      position: relative;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #joystick-knob {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .action-pad {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      pointer-events: auto;
+    }
+
+    .pad-btn {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.44);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28);
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .pad-btn:active {
+      transform: scale(0.94);
+    }
+
+    #fire-btn {
+      background: linear-gradient(135deg, rgba(255, 82, 118, 0.95), rgba(214, 34, 72, 0.95));
+      display: none;
+    }
+
+    #fire-btn.active {
+      display: inline-block;
+    }
+
+    #jump-btn {
+      background: linear-gradient(135deg, rgba(56, 152, 255, 0.95), rgba(25, 103, 232, 0.95));
+    }
+
+    .pad-btn.layout-editing,
+    #joystick-zone.layout-editing {
+      outline: 2px dashed #69e2ff;
+      box-shadow: 0 0 0 4px rgba(105, 226, 255, 0.25);
+      cursor: move;
+    }
+
+    .hud-bottom {
+      position: fixed;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 24, 38, 0.72);
+      backdrop-filter: blur(8px);
+      color: #eef6ff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 11.5px;
+      z-index: 14;
+      white-space: nowrap;
+      pointer-events: none;
+      display: none;
+    }
+
+    .hud-bottom.active {
+      display: block;
+    }
+
+    #toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(18, 28, 46, 0.92);
+      border: 1px solid rgba(105, 226, 255, 0.35);
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 13px;
+      font-size: 13.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 28;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 결과/종료 모달 */
+    #end-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 14, 24, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 35;
+    }
+
+    #end-modal.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      color: #142034;
+      width: min(92vw, 420px);
+      padding: 26px 22px;
+      border-radius: 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
+    }
+
+    .modal-card h2 {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .modal-card p {
+      color: #52647d;
+      font-size: 13.5px;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .modal-stat-box {
+      background: #f1f6fc;
+      padding: 12px;
+      border-radius: 14px;
+    }
+
+    .modal-stat-box .label {
+      font-size: 11.5px;
+      color: #687a93;
+      margin-bottom: 4px;
+    }
+
+    .modal-stat-box .value {
+      font-size: 17px;
+      font-weight: 800;
+      color: #152238;
+    }
+
+    .modal-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .modal-btn {
+      padding: 12px;
+      border: none;
+      border-radius: 13px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .modal-btn.primary {
+      background: linear-gradient(135deg, #3898ff, #1967e8);
+      color: #fff;
+    }
+
+    .modal-btn.secondary {
+      background: #e6eef8;
+      color: #162338;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- 로비 화면 -->
+  <div id="lobby-screen">
+    <div class="lobby-top">
+      <div class="brand-title">
+        <div class="brand-badge">🎮</div>
+        <div>
+          <h1>BLOX ARCADE 3D</h1>
+          <p>고퀄리티 6종 3D 아케이드 허브 · 스터드 텍스처 · 내장 SFX · 실시간 1v1 & 멀티플레이</p>
+        </div>
+      </div>
+      <div class="lobby-actions">
+        <span class="multi-badge" id="lobby-player-badge">👥 접속 인원: 1명</span>
+        <button class="chip-btn" id="lobby-sound-btn">🔊 소리 ON</button>
+        <button class="chip-btn" id="lobby-profile-btn">🧑 내 ID · 캐릭터 스킨</button>
+        <button class="chip-btn" id="lobby-settings-btn">🎯 시점 감도 / 최적화</button>
+      </div>
+    </div>
+
+    <div class="invite-bar">
+      <div class="invite-info">
+        <div class="invite-title">🌐 온라인 멀티플레이 초대 링크 (같은 기기 탭 + Supabase 실시간 동기화)</div>
+        <div class="invite-sub" id="invite-status-text">초대 링크를 공유하면 같은 방에서 위치를 공유하고 1대1 총게임 PvP까지 함께 즐길 수 있어요.</div>
+      </div>
+      <div class="invite-controls">
+        <input class="room-join-input" id="supabase-url-input" placeholder="Supabase URL (선택)" style="width:210px;text-transform:none;" />
+        <input class="room-join-input" id="supabase-key-input" placeholder="Supabase Anon Key (선택)" style="width:230px;text-transform:none;" />
+        <button type="button" class="invite-btn secondary" id="connect-supabase-btn">📡 실시간 서버 연결</button>
+        <span class="room-code-pill" id="supabase-sync-status">동기화: 같은 기기 탭</span>
+      </div>
+      <div class="invite-controls">
+        <span class="room-code-pill" id="room-code-display">방 코드: 로딩중...</span>
+        <span class="selectable-copy-text" id="drag-invite-link-text">초대 링크 생성 중...</span>
+        <button type="button" class="invite-btn" id="copy-invite-btn">📋 초대 링크 복사</button>
+        <input class="room-join-input" id="room-join-input" placeholder="방 코드 입력" maxlength="16" />
+        <button type="button" class="invite-btn secondary" id="join-room-btn">🚪 방 입장</button>
+        <button type="button" class="invite-btn secondary" id="new-room-btn">🔄 새 방 만들기</button>
+      </div>
+    </div>
+
+    <div class="lobby-grid">
+      <!-- 1. 오비 파쿠르 -->
+      <div class="game-card">
+        <div>
+          <div class="card-top">
+            <div class="card-icon">🏃</div>
+            <span class="card-tag">OBBY · 5 STAGES</span>
+          </div>
+          <h2 style="margin-top:12px;">블록 런너 오비 (Obby)</h2>
+          <p>착지 그림자 가이드, 점프 스프링 패드, 회전 스위퍼, 움직이는 발판과 용암을 넘어 5스테이지를 완주하세요.</p>
+        </div>
+        <div>
+          <div class="card-meta">조작: 스틱/WASD 이동 · 점프(2단) · 화면 밀기 시점</div>
+          <button class="play-card-btn" data-game="obby" style="margin-top:10px;">오비 시작하기</button>
+        </div>
+      </div>
+
+      <!-- 2. 아레나 슈터 -->
+      <div class="game-card">
+        <div>
+          <div class="card-top">
+            <div class="card-icon">🔫</div>
+            <span class="card-tag">FPS / ARENA</span>
+          </div>
+          <h2 style="margin-top:12px;">블록스 아레나 슈터 (FPS)</h2>
+          <p>1인칭 총기 뷰모델과 헤드샷 2배 콤보! 돌격·러너·헤비 3종 봇 웨이브를 돌파하고 체력 팩을 챙기세요.</p>
+        </div>
+        <div>
+          <div class="card-meta">조작: 화면 밀기 조준 · 발사/클릭 사격 · 스틱 이동</div>
+          <button class="play-card-btn shooter" data-game="shooter" style="margin-top:10px;">슈터 시작하기</button>
+        </div>
+      </div>
+
+      <!-- 3. 레드 라이트 / 서바이벌 -->
+      <div class="game-card">
+        <div>
+          <div class="card-top">
+            <div class="card-icon">🚦</div>
+            <span class="card-tag">SURVIVAL · AI RUNNERS</span>
+          </div>
+          <h2 style="margin-top:12px;">신호등 서바이벌 (Red Light)</h2>
+          <p>거대 감시 로봇과 AI 라이벌들과 함께 달리세요! 초록불 전진 → 노란 주의 예고 → 빨간불 완전 정지!</p>
+        </div>
+        <div>
+          <div class="card-meta">조작: 초록불에 스틱/WASD 전진 · 점프로 바리케이드 돌파</div>
+          <button class="play-card-btn survival" data-game="survival" style="margin-top:10px;">서바이벌 시작하기</button>
+        </div>
+      </div>
+
+      <!-- 4. 코인 러시 시뮬레이터 -->
+      <div class="game-card">
+        <div>
+          <div class="card-top">
+            <div class="card-icon">💎</div>
+            <span class="card-tag">SIMULATOR · 3 ZONES</span>
+          </div>
+          <h2 style="margin-top:12px;">젬 & 코인 시뮬레이터 (3단계 구역)</h2>
+          <p>초원(1x)·크리스탈(3x)·골드 유적(8x) 3개 구역을 누비며 자석 오라 범위와 이동속도를 동시에 업그레이드하세요.</p>
+        </div>
+        <div>
+          <div class="card-meta">조작: 스틱/WASD 이동 · 자석 강화(점프버튼) / 속도 강화</div>
+          <button class="play-card-btn sim" data-game="simulator" style="margin-top:10px;">시뮬레이터 시작하기</button>
+        </div>
+      </div>
+
+      <!-- 5. 1대1 총게임 -->
+      <div class="game-card">
+        <div>
+          <div class="card-top">
+            <div class="card-icon">⚔️</div>
+            <span class="card-tag">1V1 DUEL · 5 PTS</span>
+          </div>
+          <h2 style="margin-top:12px;">1대1 총게임 듀얼 (5점 내기)</h2>
+          <p>밴달/오퍼레이터(스코프 줌)/스펙터/셰리프 4종 무기와 경갑·중갑! 스마트 봇 및 방 친구와 실시간 1v1 대결!</p>
+        </div>
+        <div>
+          <div class="card-meta">단축키: [1~4] 총기 · [G] 갑옷 · [우클릭/Shift] 정조준</div>
+          <button class="play-card-btn shooter" data-game="duel1v1" style="margin-top:10px;">1대1 총게임 시작하기</button>
+        </div>
+      </div>
+
+      <!-- 6. 블록 레이싱 타임어택 -->
+      <div class="game-card">
+        <div>
+          <div class="card-top">
+            <div class="card-icon">🏎️</div>
+            <span class="card-tag">KART RACING · 3 STAGES</span>
+          </div>
+          <h2 style="margin-top:12px;">블록 카트 레이싱 (3단계 코스)</h2>
+          <p>3D 네온 카트를 타고 점프 램프와 터보 부스터, 이동형 허들을 돌파하며 끊김 없는 3단계 트랙을 완주하세요!</p>
+        </div>
+        <div>
+          <div class="card-meta">조작: 스틱/WASD 주행 · 점프(카트 호버 점프) · 터보 가속</div>
+          <button class="play-card-btn racing" data-game="racing" style="margin-top:10px;">레이싱 시작하기</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lobby-footer">
+      <span>💡 팁: 로비 뒤에서 내 캐릭터가 실시간 3D로 춤추며, 감도·배치·저사양(Eco) 설정이 자동 저장됩니다.</span>
+      <span id="best-record-summary">최고 기록이 자동으로 저장됩니다.</span>
+    </div>
+  </div>
+
+  <!-- 인게임 상단 HUD -->
+  <div class="hud-top" id="game-hud">
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <div class="stat-group" id="stat-pills"></div>
+      <div id="duel-loadout-bar" class="sub-action-bar">
+        <button type="button" class="preset-btn duel-wep-btn active" data-wep="vandal">🔫 밴달</button>
+        <button type="button" class="preset-btn duel-wep-btn" data-wep="operator">🎯 오퍼레이터</button>
+        <button type="button" class="preset-btn duel-wep-btn" data-wep="spectre">⚡ 스펙터</button>
+        <button type="button" class="preset-btn duel-wep-btn" data-wep="sheriff">🤠 셰리프</button>
+        <button type="button" class="preset-btn" id="duel-armor-btn">🛡️ 중갑(50)</button>
+        <button type="button" class="preset-btn" id="duel-ads-btn">🔍 정조준</button>
+      </div>
+      <div id="sim-upgrade-bar" class="sub-action-bar">
+        <button type="button" class="preset-btn active" id="sim-magnet-btn">🧲 자석 강화 (15💎)</button>
+        <button type="button" class="preset-btn" id="sim-speed-btn">⚡ 속도 강화 (20💎)</button>
+      </div>
+    </div>
+    <div class="btn-group">
+      <button class="hud-btn" id="cam-view-btn">👁️ 3인칭</button>
+      <button class="hud-btn" id="ingame-sound-btn">🔊 소리</button>
+      <button class="hud-btn" id="ingame-profile-btn">🧑 ID·스킨</button>
+      <button class="hud-btn" id="ingame-invite-btn">🔗 초대</button>
+      <button type="button" class="hud-btn" id="layout-edit-btn">🎛️ 배치</button>
+      <button type="button" class="hud-btn" id="layout-reset-btn" style="display:none;">↩️ 초기화</button>
+      <button class="hud-btn" id="ingame-settings-btn">🎯 감도</button>
+      <button class="hud-btn" id="ingame-reset-btn">🔁 다시</button>
+      <button class="hud-btn" id="back-lobby-btn">🏠 로비</button>
+    </div>
+  </div>
+
+  <!-- 감도 & 성능 최적화 설정 패널 -->
+  <div id="settings-panel">
+    <div class="setting-block">
+      <div class="setting-label">
+        <span>↔️ 양옆(좌우) 시점 감도</span>
+        <span class="accent" id="yaw-sens-label">1.0x</span>
+      </div>
+      <input type="range" id="yaw-sens-slider" min="0.2" max="2.5" step="0.1" value="1.0" style="width:100%;accent-color:#3898ff;cursor:pointer;" />
+      <div class="preset-row">
+        <button class="preset-btn" id="invert-x-btn">좌우 반전: OFF</button>
+        <button class="preset-btn yaw-preset" data-val="0.7">0.7x</button>
+        <button class="preset-btn yaw-preset" data-val="1.6">1.6x</button>
+      </div>
+    </div>
+
+    <div class="setting-block">
+      <div class="setting-label">
+        <span>↕️ 위아래(상하) 시점 감도</span>
+        <span class="accent" id="pitch-sens-label">1.0x</span>
+      </div>
+      <input type="range" id="pitch-sens-slider" min="0.2" max="2.5" step="0.1" value="1.0" style="width:100%;accent-color:#3898ff;cursor:pointer;" />
+      <div class="preset-row">
+        <button class="preset-btn" id="invert-y-btn">상하 반전: OFF</button>
+        <button class="preset-btn pitch-preset" data-val="0.7">0.7x</button>
+        <button class="preset-btn pitch-preset" data-val="1.6">1.6x</button>
+      </div>
+    </div>
+
+    <div class="setting-block">
+      <div class="setting-label">
+        <span>⚡ 프레임 최적화(해상도 스케일)</span>
+        <span class="accent" id="perf-label">자동</span>
+      </div>
+      <div class="preset-row">
+        <button class="preset-btn perf-preset active" data-mode="auto">자동</button>
+        <button class="preset-btn perf-preset" data-mode="high">고화질</button>
+        <button class="preset-btn perf-preset" data-mode="eco">저사양(빠름)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="crosshair"></div>
+  <div id="hitmarker"></div>
+  <div id="sniper-scope"></div>
+  <div id="redlight-vignette"></div>
+  <div id="countdown-banner">3</div>
+  <div id="toast">알림</div>
+
+  <!-- 패드/터치 조이스틱 & 액션 버튼 -->
+  <div class="touch-controls" id="touch-controls">
+    <div id="joystick-zone">
+      <div id="joystick-knob"></div>
+    </div>
+    <div class="action-pad">
+      <button class="pad-btn" id="fire-btn">발사<br />🔫</button>
+      <button class="pad-btn" id="jump-btn">점프<br />2단</button>
+    </div>
+  </div>
+
+  <div class="hud-bottom" id="hud-guide"></div>
+
+  <!-- 게임 종료/클리어 모달 -->
+  <div id="end-modal">
+    <div class="modal-card">
+      <h2 id="end-title">게임 종료</h2>
+      <p id="end-desc">결과를 확인해 보세요.</p>
+      <div class="modal-stats">
+        <div class="modal-stat-box">
+          <div class="label" id="stat1-label">기록</div>
+          <div class="value" id="stat1-val">0</div>
+        </div>
+        <div class="modal-stat-box">
+          <div class="label" id="stat2-label">점수</div>
+          <div class="value" id="stat2-val">0</div>
+        </div>
+      </div>
+      <div class="modal-btns">
+        <button class="modal-btn secondary" id="modal-lobby-btn">로비로</button>
+        <button class="modal-btn primary" id="modal-retry-btn">다시 하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 내 아이디 & 캐릭터 외형/스킨 스튜디오 모달 -->
+  <div id="profile-modal">
+    <div class="studio-card">
+      <div class="studio-header">
+        <h2>🧑 내 아이디 & 캐릭터 스킨</h2>
+        <button class="chip-btn" id="close-profile-btn">✕ 닫기</button>
+      </div>
+
+      <div class="studio-section">
+        <label class="studio-label" for="player-nick-input">아이디 / 닉네임 (다른 플레이어 머리 위에 표시)</label>
+        <div class="nick-row">
+          <input class="nick-input" id="player-nick-input" type="text" maxlength="14" placeholder="닉네임 입력" />
+          <button class="invite-btn" id="save-nick-btn">저장</button>
+        </div>
+      </div>
+
+      <div class="studio-section">
+        <span class="studio-label">프리셋 스킨 선택</span>
+        <div class="skin-grid" id="skin-preset-grid"></div>
+      </div>
+
+      <div class="studio-section">
+        <span class="studio-label">커스텀 외형 색상 직접 만들기</span>
+        <div class="color-row">
+          <label class="color-box">
+            <span>머리</span>
+            <input type="color" id="custom-head-color" value="#ffd43b" />
+          </label>
+          <label class="color-box">
+            <span>상의</span>
+            <input type="color" id="custom-body-color" value="#2b7de9" />
+          </label>
+          <label class="color-box">
+            <span>하의</span>
+            <input type="color" id="custom-pants-color" value="#47b357" />
+          </label>
+        </div>
+      </div>
+
+      <div class="studio-section" style="margin-bottom:0;">
+        <span class="studio-label">방 코드로 바로 초대/참여하기</span>
+        <div class="nick-row">
+          <input class="nick-input" id="modal-room-input" type="text" maxlength="16" placeholder="예: BLX-A1B2" style="text-transform:uppercase;" />
+          <button class="invite-btn secondary" id="modal-join-room-btn">입장</button>
+          <button class="invite-btn" id="modal-copy-link-btn">초대 링크 복사</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // =========================================================
+    // 0. Web Audio API 내장 사운드 엔진 (외부 에셋 없이 고품질 SFX)
+    // =========================================================
+    let soundEnabled = localStorage.getItem('blox_sound_on') !== '0';
+    let audioCtx = null;
+
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function playTone(freq, endFreq, dur = 0.12, type = 'sine', vol = 0.14) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(25, endFreq), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.01);
+      } catch (_) {}
+    }
+
+    const SFX = {
+      jump(isDouble = false) {
+        playTone(isDouble ? 380 : 260, isDouble ? 660 : 480, 0.13, 'triangle', 0.13);
+      },
+      coin(combo = 0) {
+        const base = 640 + Math.min(480, combo * 35);
+        playTone(base, base * 1.4, 0.11, 'sine', 0.14);
+      },
+      checkpoint() {
+        playTone(523, 659, 0.1, 'triangle', 0.15);
+        setTimeout(() => playTone(659, 987, 0.16, 'triangle', 0.16), 85);
+      },
+      shoot(wep = 'vandal') {
+        if (wep === 'operator') {
+          playTone(190, 45, 0.25, 'sawtooth', 0.22);
+          playTone(720, 120, 0.1, 'square', 0.12);
+        } else if (wep === 'spectre') {
+          playTone(360, 110, 0.07, 'square', 0.11);
+        } else if (wep === 'sheriff') {
+          playTone(280, 65, 0.18, 'sawtooth', 0.18);
+        } else {
+          playTone(310, 80, 0.11, 'sawtooth', 0.15);
+        }
+      },
+      hit(isHead = false) {
+        playTone(isHead ? 1150 : 820, isHead ? 1500 : 620, 0.07, 'triangle', 0.15);
+      },
+      kill() {
+        playTone(440, 880, 0.1, 'sine', 0.15);
+        setTimeout(() => playTone(660, 1100, 0.14, 'sine', 0.16), 60);
+      },
+      hurt() {
+        playTone(160, 60, 0.18, 'sawtooth', 0.18);
+      },
+      boost() {
+        playTone(260, 760, 0.22, 'sawtooth', 0.12);
+      },
+      signal(state) {
+        if (state === 'green') playTone(540, 760, 0.15, 'sine', 0.14);
+        else if (state === 'warn') playTone(680, 680, 0.08, 'triangle', 0.14);
+        else playTone(220, 150, 0.22, 'square', 0.16);
+      },
+      victory() {
+        [523, 659, 784, 1046].forEach((f, idx) => {
+          setTimeout(() => playTone(f, f * 1.04, 0.18, 'triangle', 0.16), idx * 95);
+        });
+      }
+    };
+
+    function updateSoundButtons() {
+      const lblLobby = soundEnabled ? '🔊 소리 ON' : '🔇 음소거';
+      const lblHud = soundEnabled ? '🔊 소리' : '🔇 음소거';
+      const b1 = document.getElementById('lobby-sound-btn');
+      const b2 = document.getElementById('ingame-sound-btn');
+      if (b1) b1.textContent = lblLobby;
+      if (b2) b2.textContent = lblHud;
+    }
+
+    function toggleSound(e) {
+      if (e) e.stopPropagation();
+      soundEnabled = !soundEnabled;
+      localStorage.setItem('blox_sound_on', soundEnabled ? '1' : '0');
+      updateSoundButtons();
+      if (soundEnabled) {
+        ensureAudio();
+        SFX.coin(2);
+      }
+    }
+
+    document.getElementById('lobby-sound-btn').addEventListener('click', toggleSound);
+    document.getElementById('ingame-sound-btn').addEventListener('click', toggleSound);
+    updateSoundButtons();
+
+    // =========================================================
+    // 1. 공용 Three.js 씬, 텍스처, 파티클, 조명 세팅
+    // =========================================================
+    const canvas = document.getElementById('game-canvas');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0f1b33');
+    scene.fog = new THREE.FogExp2('#0f1b33', 0.008);
+
+    const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 360);
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const hemiLight = new THREE.HemisphereLight('#ffffff', '#3d5a80', 0.98);
+    hemiLight.position.set(0, 50, 0);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight('#fff8e7', 1.45);
+    dirLight.position.set(22, 40, 18);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 4;
+    dirLight.shadow.camera.far = 140;
+    const shadowExtent = 46;
+    dirLight.shadow.camera.left = -shadowExtent;
+    dirLight.shadow.camera.right = shadowExtent;
+    dirLight.shadow.camera.top = shadowExtent;
+    dirLight.shadow.camera.bottom = -shadowExtent;
+    dirLight.shadow.bias = -0.0006;
+    scene.add(dirLight);
+    scene.add(dirLight.target);
+
+    function updateDynamicShadowLight(px, py, pz) {
+      dirLight.position.set(px + 22, py + 38, pz + 18);
+      dirLight.target.position.set(px, py, pz);
+      dirLight.target.updateMatrixWorld();
+    }
+
+    const modeGroup = new THREE.Group();
+    scene.add(modeGroup);
+
+    const lobbyShowcaseGroup = new THREE.Group();
+    scene.add(lobbyShowcaseGroup);
+
+    // 공유 지오메트리 캐시
+    const sharedGeo = {
+      box: new THREE.BoxGeometry(1, 1, 1),
+      cylinder: new THREE.CylinderGeometry(0.62, 0.62, 0.2, 16),
+      octa: new THREE.OctahedronGeometry(0.58, 0),
+      bullet: new THREE.SphereGeometry(0.16, 8, 8),
+      shadowDisc: new THREE.CircleGeometry(0.68, 18),
+      ring: new THREE.RingGeometry(0.88, 1.0, 40)
+    };
+    sharedGeo.cylinder.rotateZ(Math.PI / 2);
+    sharedGeo.shadowDisc.rotateX(-Math.PI / 2);
+    sharedGeo.ring.rotateX(-Math.PI / 2);
+
+    // 절차적 로블록스 스터드(Stud) & 체커보드 텍스처 캐시
+    const studCanvasCache = new Map();
+    function getStudTexture(baseHex, repeatX = 1, repeatY = 1) {
+      let baseCanvas = studCanvasCache.get(baseHex);
+      if (!baseCanvas) {
+        baseCanvas = document.createElement('canvas');
+        baseCanvas.width = 128;
+        baseCanvas.height = 128;
+        const g = baseCanvas.getContext('2d');
+        g.fillStyle = baseHex;
+        g.fillRect(0, 0, 128, 128);
+        g.strokeStyle = 'rgba(255,255,255,0.12)';
+        g.lineWidth = 4;
+        g.strokeRect(2, 2, 124, 124);
+        const pts = [[32, 32], [96, 32], [32, 96], [96, 96]];
+        for (const [sx, sy] of pts) {
+          g.fillStyle = 'rgba(0,0,0,0.18)';
+          g.beginPath();
+          g.arc(sx + 2, sy + 3, 18, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.22)';
+          g.beginPath();
+          g.arc(sx, sy, 17, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = baseHex;
+          g.beginPath();
+          g.arc(sx, sy, 13, 0, Math.PI * 2);
+          g.fill();
+        }
+        studCanvasCache.set(baseHex, baseCanvas);
+      }
+      const tex = new THREE.CanvasTexture(baseCanvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(Math.max(1, repeatX), Math.max(1, repeatY));
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function getCheckerTexture(c1 = '#ffffff', c2 = '#161b26', rx = 4, ry = 1) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const g = c.getContext('2d');
+      for (let y = 0; y < 4; y++) {
+        for (let x = 0; x < 4; x++) {
+          g.fillStyle = (x + y) % 2 === 0 ? c1 : c2;
+          g.fillRect(x * 32, y * 32, 32, 32);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(rx, ry);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // 3D 파티클 시스템
+    const particles = [];
+    function spawnParticles(pos, color = '#ffd43b', count = 10, speed = 7, life = 0.55, size = 0.22) {
+      if (perfMode === 'eco') count = Math.max(3, Math.floor(count * 0.45));
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color });
+        const m = new THREE.Mesh(sharedGeo.box, mat);
+        m.scale.setScalar(size * (0.7 + Math.random() * 0.6));
+        m.position.copy(pos);
+        modeGroup.add(m);
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.random() * Math.PI * 0.65;
+        const spd = speed * (0.4 + Math.random() * 0.8);
+        particles.push({
+          mesh: m,
+          vel: new THREE.Vector3(
+            Math.cos(theta) * Math.sin(phi) * spd,
+            Math.cos(phi) * spd + 2.5,
+            Math.sin(theta) * Math.sin(phi) * spd
+          ),
+          life,
+          maxLife: life,
+          baseScale: m.scale.x
+        });
+      }
+    }
+
+    function updateParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          modeGroup.remove(p.mesh);
+          particles.splice(i, 1);
+          continue;
+        }
+        p.vel.y -= 18 * dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.mesh.rotation.x += 6 * dt;
+        p.mesh.rotation.y += 5 * dt;
+        const s = p.baseScale * (p.life / p.maxLife);
+        p.mesh.scale.setScalar(Math.max(0.01, s));
+      }
+    }
+
+    let screenShake = 0;
+    function triggerShake(amount = 0.2) {
+      screenShake = Math.min(0.65, Math.max(screenShake, amount));
+    }
+
+    const hitmarkerEl = document.getElementById('hitmarker');
+    let hitmarkerTimer = null;
+    function flashHitmarker() {
+      hitmarkerEl.classList.add('show');
+      clearTimeout(hitmarkerTimer);
+      hitmarkerTimer = setTimeout(() => hitmarkerEl.classList.remove('show'), 130);
+    }
+
+    // =========================================================
+    // 2. 캐릭터 빌더 & 스킨 프리셋
+    // =========================================================
+    const SKIN_PRESETS = [
+      { id: 'classic', name: '클래식 블루', head: '#ffd43b', body: '#2b7de9', pants: '#47b357', style: 'none' },
+      { id: 'cyber', name: '사이버 네온', head: '#e3fafc', body: '#15aabf', pants: '#1864ab', style: 'visor' },
+      { id: 'crimson', name: '크림슨 닌자', head: '#ffe8cc', body: '#e03131', pants: '#212529', style: 'crown' },
+      { id: 'emerald', name: '에메랄드 가디언', head: '#ffd43b', body: '#0ca678', pants: '#2b8a3e', style: 'cape' },
+      { id: 'galaxy', name: '갤럭시 퍼플', head: '#f3d9fa', body: '#7950f2', pants: '#3b28cc', style: 'visor' },
+      { id: 'gold', name: '골드 챔피언', head: '#fff3bf', body: '#f59f00', pants: '#d9480f', style: 'crown' }
+    ];
+
+    function createCharacterMesh(bodyColor = '#2b7de9', pantsColor = '#47b357', headColor = '#ffd43b', skinStyle = 'none') {
+      const root = new THREE.Group();
+      const torsoMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.42 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.48 });
+      const headMat = new THREE.MeshStandardMaterial({ color: headColor, roughness: 0.35 });
+      const faceMat = new THREE.MeshStandardMaterial({ color: '#171e29', roughness: 0.2 });
+
+      const torso = new THREE.Mesh(sharedGeo.box, torsoMat);
+      torso.scale.set(1.1, 1.2, 0.6);
+      torso.position.y = 1.65;
+      torso.castShadow = true;
+      root.add(torso);
+
+      const head = new THREE.Mesh(sharedGeo.box, headMat);
+      head.scale.set(0.95, 0.95, 0.95);
+      head.position.y = 2.75;
+      head.castShadow = true;
+      root.add(head);
+
+      const eyeL = new THREE.Mesh(sharedGeo.box, faceMat);
+      eyeL.scale.set(0.12, 0.18, 0.06);
+      eyeL.position.set(-0.2, 2.82, 0.48);
+      const eyeR = new THREE.Mesh(sharedGeo.box, faceMat);
+      eyeR.scale.set(0.12, 0.18, 0.06);
+      eyeR.position.set(0.2, 2.82, 0.48);
+      const mouth = new THREE.Mesh(sharedGeo.box, faceMat);
+      mouth.scale.set(0.42, 0.09, 0.06);
+      mouth.position.set(0, 2.56, 0.48);
+      root.add(eyeL, eyeR, mouth);
+
+      const armLPivot = new THREE.Group();
+      armLPivot.position.set(-0.82, 2.15, 0);
+      const armL = new THREE.Mesh(sharedGeo.box, torsoMat);
+      armL.scale.set(0.48, 1.15, 0.52);
+      armL.position.y = -0.48;
+      armL.castShadow = true;
+      armLPivot.add(armL);
+
+      const armRPivot = new THREE.Group();
+      armRPivot.position.set(0.82, 2.15, 0);
+      const armR = new THREE.Mesh(sharedGeo.box, torsoMat);
+      armR.scale.set(0.48, 1.15, 0.52);
+      armR.position.y = -0.48;
+      armR.castShadow = true;
+      armRPivot.add(armR);
+
+      const legLPivot = new THREE.Group();
+      legLPivot.position.set(-0.28, 1.05, 0);
+      const legL = new THREE.Mesh(sharedGeo.box, pantsMat);
+      legL.scale.set(0.5, 1.05, 0.56);
+      legL.position.y = -0.52;
+      legL.castShadow = true;
+      legLPivot.add(legL);
+
+      const legRPivot = new THREE.Group();
+      legRPivot.position.set(0.28, 1.05, 0);
+      const legR = new THREE.Mesh(sharedGeo.box, pantsMat);
+      legR.scale.set(0.5, 1.05, 0.56);
+      legR.position.y = -0.52;
+      legR.castShadow = true;
+      legRPivot.add(legR);
+
+      if (skinStyle === 'visor') {
+        const visorMat = new THREE.MeshStandardMaterial({ color: '#22b8cf', emissive: '#1098ad', emissiveIntensity: 0.45, roughness: 0.2 });
+        const visor = new THREE.Mesh(sharedGeo.box, visorMat);
+        visor.scale.set(0.98, 0.24, 0.16);
+        visor.position.set(0, 2.82, 0.46);
+        root.add(visor);
+      } else if (skinStyle === 'crown') {
+        const crownMat = new THREE.MeshStandardMaterial({ color: '#ffd43b', emissive: '#fab005', emissiveIntensity: 0.35, roughness: 0.25 });
+        const crown = new THREE.Mesh(sharedGeo.box, crownMat);
+        crown.scale.set(0.76, 0.28, 0.76);
+        crown.position.set(0, 3.36, 0);
+        root.add(crown);
+      } else if (skinStyle === 'cape') {
+        const capeMat = new THREE.MeshStandardMaterial({ color: '#ff6b6b', roughness: 0.55 });
+        const cape = new THREE.Mesh(sharedGeo.box, capeMat);
+        cape.scale.set(0.96, 1.15, 0.12);
+        cape.position.set(0, 1.65, -0.36);
+        root.add(cape);
+      }
+
+      root.add(armLPivot, armRPivot, legLPivot, legRPivot);
+      return { root, armLPivot, armRPivot, legLPivot, legRPivot };
+    }
+
+    function animateCharacterLimbs(charRig, isGrounded, speed, elapsed, dt) {
+      if (!isGrounded) {
+        charRig.armLPivot.rotation.x = THREE.MathUtils.lerp(charRig.armLPivot.rotation.x, -0.85, 12 * dt);
+        charRig.armRPivot.rotation.x = THREE.MathUtils.lerp(charRig.armRPivot.rotation.x, -0.85, 12 * dt);
+        charRig.legLPivot.rotation.x = THREE.MathUtils.lerp(charRig.legLPivot.rotation.x, 0.45, 12 * dt);
+        charRig.legRPivot.rotation.x = THREE.MathUtils.lerp(charRig.legRPivot.rotation.x, -0.35, 12 * dt);
+      } else if (speed > 0.6) {
+        const swing = Math.sin(elapsed * 14) * 0.72;
+        charRig.legLPivot.rotation.x = swing;
+        charRig.legRPivot.rotation.x = -swing;
+        charRig.armLPivot.rotation.x = -swing * 0.75;
+        charRig.armRPivot.rotation.x = swing * 0.75;
+      } else {
+        charRig.legLPivot.rotation.x = THREE.MathUtils.lerp(charRig.legLPivot.rotation.x, 0, 12 * dt);
+        charRig.legRPivot.rotation.x = THREE.MathUtils.lerp(charRig.legRPivot.rotation.x, 0, 12 * dt);
+        charRig.armLPivot.rotation.x = THREE.MathUtils.lerp(charRig.armLPivot.rotation.x, 0, 12 * dt);
+        charRig.armRPivot.rotation.x = THREE.MathUtils.lerp(charRig.armRPivot.rotation.x, 0, 12 * dt);
+      }
+    }
+
+    // =========================================================
+    // 3. UI 참조 & 감도 / 최적화 설정
+    // =========================================================
+    const lobbyScreen = document.getElementById('lobby-screen');
+    const gameHud = document.getElementById('game-hud');
+    const statPills = document.getElementById('stat-pills');
+    const touchControls = document.getElementById('touch-controls');
+    const hudGuide = document.getElementById('hud-guide');
+    const crosshair = document.getElementById('crosshair');
+    const sniperScope = document.getElementById('sniper-scope');
+    const redlightVignette = document.getElementById('redlight-vignette');
+    const countdownBanner = document.getElementById('countdown-banner');
+    const fireBtn = document.getElementById('fire-btn');
+    const jumpBtn = document.getElementById('jump-btn');
+    const toastEl = document.getElementById('toast');
+    const endModal = document.getElementById('end-modal');
+    const settingsPanel = document.getElementById('settings-panel');
+    const perfLabel = document.getElementById('perf-label');
+
+    const yawSensSlider = document.getElementById('yaw-sens-slider');
+    const pitchSensSlider = document.getElementById('pitch-sens-slider');
+    const yawSensLabel = document.getElementById('yaw-sens-label');
+    const pitchSensLabel = document.getElementById('pitch-sens-label');
+    const invertXBtn = document.getElementById('invert-x-btn');
+    const invertYBtn = document.getElementById('invert-y-btn');
+
+    let yawSensitivity = THREE.MathUtils.clamp(parseFloat(localStorage.getItem('blox_hub_yaw_sens') || '1.0'), 0.2, 2.5);
+    let pitchSensitivity = THREE.MathUtils.clamp(parseFloat(localStorage.getItem('blox_hub_pitch_sens') || '1.0'), 0.2, 2.5);
+    let invertX = localStorage.getItem('blox_hub_inv_x') === '1';
+    let invertY = localStorage.getItem('blox_hub_inv_y') === '1';
+    let perfMode = localStorage.getItem('blox_hub_perf') || 'auto';
+
+    function applyYawSensitivity(val) {
+      yawSensitivity = THREE.MathUtils.clamp(Number(val), 0.2, 2.5);
+      yawSensSlider.value = yawSensitivity.toFixed(1);
+      yawSensLabel.textContent = `${yawSensitivity.toFixed(1)}x`;
+      localStorage.setItem('blox_hub_yaw_sens', yawSensitivity.toFixed(1));
+    }
+
+    function applyPitchSensitivity(val) {
+      pitchSensitivity = THREE.MathUtils.clamp(Number(val), 0.2, 2.5);
+      pitchSensSlider.value = pitchSensitivity.toFixed(1);
+      pitchSensLabel.textContent = `${pitchSensitivity.toFixed(1)}x`;
+      localStorage.setItem('blox_hub_pitch_sens', pitchSensitivity.toFixed(1));
+    }
+
+    function applyInvertButtons() {
+      invertXBtn.textContent = `좌우 반전: ${invertX ? 'ON' : 'OFF'}`;
+      invertXBtn.classList.toggle('active', invertX);
+      invertYBtn.textContent = `상하 반전: ${invertY ? 'ON' : 'OFF'}`;
+      invertYBtn.classList.toggle('active', invertY);
+      localStorage.setItem('blox_hub_inv_x', invertX ? '1' : '0');
+      localStorage.setItem('blox_hub_inv_y', invertY ? '1' : '0');
+    }
+
+    function applyPerformanceMode(mode) {
+      perfMode = ['auto', 'high', 'eco'].includes(mode) ? mode : 'auto';
+      localStorage.setItem('blox_hub_perf', perfMode);
+      const labelMap = { auto: '자동', high: '고화질', eco: '저사양(빠름)' };
+      perfLabel.textContent = labelMap[perfMode];
+      if (perfMode === 'eco') {
+        renderer.setPixel
