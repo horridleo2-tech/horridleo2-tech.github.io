@@ -849,6 +849,25 @@
       background: #e6eef8;
       color: #162338;
     }
+  
+    .selectable-copy-text {
+      user-select: text !important;
+      -webkit-user-select: text !important;
+      -webkit-touch-callout: default !important;
+      cursor: text;
+      background: rgba(9, 15, 26, 0.85);
+      border: 1px solid rgba(105, 226, 255, 0.35);
+      color: #69e2ff;
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-block;
+      max-width: 100%;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
   </style>
 </head>
 <body>
@@ -878,18 +897,18 @@
       </div>
       <div class="invite-controls" style="width:100%;">
         <input class="room-join-input" id="supabase-url-input" placeholder="Supabase URL (선택)" style="width:210px;text-transform:none;" />
-        <button type="button" class="invite-btn secondary" id="copy-sb-url-btn">📋 URL 복사</button>
+        <span class="selectable-copy-text" id="drag-sb-url-text">https://udxrdaczdvippxxzjwlo.supabase.co</span>
         <input class="room-join-input" id="supabase-key-input" placeholder="Supabase Publishable/Anon Key (선택)" style="width:230px;text-transform:none;" />
-        <button type="button" class="invite-btn secondary" id="copy-sb-key-btn">📋 Key 복사</button>
-        <button class="invite-btn secondary" id="connect-supabase-btn">📡 실시간 서버 연결</button>
+        <span class="selectable-copy-text" id="drag-sb-key-text">sb_publishable_yzzYqPH_0lEF507aJRdIFA_5EL9hdvA</span>
+        <button type="button" class="invite-btn secondary" id="connect-supabase-btn">📡 실시간 서버 연결</button>
         <span class="room-code-pill" id="supabase-sync-status">동기화: 같은 기기 탭</span>
       </div>
       <div class="invite-controls" style="width:100%;">
         <span class="room-code-pill" id="room-code-display">방 코드: 로딩중...</span>
+        <span class="selectable-copy-text" id="drag-invite-link-text">초대 링크 생성 중...</span>
         <input class="room-join-input" id="room-join-input" placeholder="방 코드 입력" maxlength="16" />
-        <button class="invite-btn secondary" id="join-room-btn">🚪 방 입장</button>
-        <button class="invite-btn" id="copy-invite-btn">🔗 초대 링크 복사</button>
-        <button class="invite-btn secondary" id="new-room-btn">🔄 새 방 만들기</button>
+        <button type="button" class="invite-btn secondary" id="join-room-btn">🚪 방 입장</button>
+        <button type="button" class="invite-btn secondary" id="new-room-btn">🔄 새 방 만들기</button>
       </div>
     </div>
 
@@ -1169,18 +1188,42 @@
       setTimeout(function() {
         if (window.__hubBooted) return;
         var codeEl = document.getElementById('room-code-display');
-        if (codeEl && codeEl.textContent.indexOf('로딩중') !== -1) {
-          var fallbackCode = 'BLX-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-          codeEl.textContent = '방 코드: ' + fallbackCode;
+        var curRoom = 'BLX-READY';
+        if (codeEl) {
+          var m = codeEl.textContent.match(/BLX-[A-Z0-9_-]+/i);
+          if (m) curRoom = m[0].toUpperCase();
+          else {
+            curRoom = 'BLX-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+            codeEl.textContent = '방 코드: ' + curRoom;
+          }
+        }
+        var linkEl = document.getElementById('drag-invite-link-text');
+        if (linkEl) {
+          var base = window.location.href.split('#')[0].split('?')[0];
+          linkEl.textContent = base + '?room=' + curRoom + '#room=' + curRoom;
         }
         var profBtn = document.getElementById('lobby-profile-btn');
         var profModal = document.getElementById('profile-modal');
         var closeProf = document.getElementById('close-profile-btn');
         if (profBtn && profModal) {
-          profBtn.onclick = function() { profModal.classList.add('open'); };
+          profBtn.onclick = function() {
+            var ni = document.getElementById('player-nick-input');
+            if (ni && !ni.value) ni.value = localStorage.getItem('blox_hub_nick') || '플레이어';
+            profModal.classList.add('open');
+          };
         }
         if (closeProf && profModal) {
           closeProf.onclick = function() { profModal.classList.remove('open'); };
+        }
+        var saveNickBtn = document.getElementById('save-nick-btn');
+        if (saveNickBtn) {
+          saveNickBtn.onclick = function() {
+            var ni = document.getElementById('player-nick-input');
+            if (ni && ni.value.trim()) {
+              localStorage.setItem('blox_hub_nick', ni.value.trim().slice(0, 14));
+              alert('닉네임이 저장되었습니다: ' + ni.value.trim().slice(0, 14));
+            }
+          };
         }
         var setBtn = document.getElementById('lobby-settings-btn');
         var setPanel = document.getElementById('settings-panel');
@@ -1195,23 +1238,31 @@
           btn.onclick = function() {
             var sub = document.getElementById('invite-status-text');
             if (sub) {
-              sub.textContent = '⚠️ 3D 엔진(Three.js CDN)에 연결되지 않아 게임을 시작할 수 없습니다. 인터넷 연결 또는 Vercel 웹 주소(https://...)에서 열어주세요.';
+              sub.textContent = '⚠️ Three.js 모듈(jsdelivr) 응답이 지연되거나 차단되었습니다. 새로고침(↻)을 누르거나 광고/스크립트 차단기 예외를 확인해 주세요.';
             }
-            alert('3D 엔진(Three.js)을 불러오지 못해 게임을 시작할 수 없습니다. 네트워크/차단 설정이나 Vercel 웹 도메인 접속 상태를 확인해 주세요.');
+            alert('Three.js 모듈(jsdelivr)을 불러오지 못해 3D 화면이 시작되지 않았습니다.\n새로고침(↻)을 눌러 다시 시도해 주세요.');
           };
         });
-      }, 1500);
+      }, 1800);
     });
   </script>
 
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
       }
     }
   </script>
 
+    <script>
+    (function() {
+      var testLink = document.createElement('link');
+      testLink.rel = 'modulepreload';
+      testLink.href = 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
+      document.head.appendChild(testLink);
+    })();
+  </script>
   <script type="module">
     import * as THREE from 'three';
 
@@ -1685,6 +1736,148 @@
       }
     }
 
+    let sbSocket = null;
+    let sbJoined = false;
+    let sbHeartbeatTimer = null;
+
+    function normalizeSupabaseUrl(raw) {
+      let u = String(raw || '').trim();
+      if (!u) return '';
+      if (/^[a-z0-9-]{12,40}$/i.test(u)) {
+        u = 'https://' + u + '.supabase.co';
+      } else if (!/^https?:\/\//i.test(u)) {
+        u = 'https://' + u;
+      }
+      return u.replace(/^http:\/\//i, 'https://').replace(/\/+$/, '');
+    }
+
+    function sendRealtimePayload(payload) {
+      if (netChannel) {
+        try { netChannel.postMessage(payload); } catch (_) {}
+      }
+      if (sbSocket && sbSocket.readyState === WebSocket.OPEN && sbJoined) {
+        try {
+          sbSocket.send(JSON.stringify({
+            topic: 'realtime:room-' + roomCode,
+            event: 'broadcast',
+            payload: {
+              type: 'player_sync',
+              event: payload.type,
+              payload: payload
+            },
+            ref: String(Date.now())
+          }));
+        } catch (_) {}
+      }
+    }
+
+    function handleIncomingPeerPayload(msg) {
+      if (!msg || msg.peerId === peerId || msg.roomCode !== roomCode) return;
+      if (msg.type === 'state') {
+        const entry = ensureRemoteRig(msg.peerId, msg.nick, msg.appearance);
+        const prevX = entry.pos.x;
+        const prevZ = entry.pos.z;
+        entry.pos.set(msg.x, msg.y, msg.z);
+        entry.yaw = msg.yaw;
+        entry.mode = msg.mode;
+        entry.grounded = msg.grounded !== false;
+        entry.speed = Math.hypot(entry.pos.x - prevX, entry.pos.z - prevZ) * 18;
+        refreshRoomUI();
+      } else if (msg.type === 'bye') {
+        const existing = remotePlayers.get(msg.peerId);
+        if (existing && existing.rig.root.parent) existing.rig.root.parent.remove(existing.rig.root);
+        remotePlayers.delete(msg.peerId);
+        refreshRoomUI();
+      }
+    }
+
+    function connectSupabaseRoom(isUserClick = false) {
+      if (sbHeartbeatTimer) {
+        clearInterval(sbHeartbeatTimer);
+        sbHeartbeatTimer = null;
+      }
+      if (sbSocket) {
+        try { sbSocket.close(); } catch (_) {}
+        sbSocket = null;
+      }
+      sbJoined = false;
+
+      const urlEl = document.getElementById('supabase-url-input');
+      const keyEl = document.getElementById('supabase-key-input');
+      const statusBadge = document.getElementById('supabase-sync-status');
+
+      const cleanUrl = normalizeSupabaseUrl(urlEl ? urlEl.value : '');
+      const cleanKey = (keyEl ? keyEl.value : '').trim();
+
+      if (!cleanUrl || !cleanKey) {
+        if (statusBadge) statusBadge.textContent = '동기화: 같은 기기 탭';
+        if (isUserClick) showToast('⚠️ Supabase URL과 Key를 입력해 주세요');
+        return;
+      }
+
+      const wsBase = cleanUrl.replace(/^https:\/\//, 'wss://') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(cleanKey) + '&vsn=1.0.0';
+      if (statusBadge) statusBadge.textContent = '동기화: 서버 연결중...';
+
+      try {
+        let hbCount = 1;
+        sbSocket = new WebSocket(wsBase);
+        sbSocket.onopen = () => {
+          sbJoined = true;
+          sbSocket.send(JSON.stringify({
+            topic: 'realtime:room-' + roomCode,
+            event: 'phx_join',
+            payload: { config: { broadcast: { self: false, ack: false } } },
+            ref: 'join-' + roomCode
+          }));
+          sbHeartbeatTimer = setInterval(() => {
+            if (sbSocket && sbSocket.readyState === WebSocket.OPEN) {
+              sbSocket.send(JSON.stringify({
+                topic: 'phoenix',
+                event: 'heartbeat',
+                payload: {},
+                ref: 'hb-' + (hbCount++)
+              }));
+            }
+          }, 25000);
+          if (statusBadge) {
+            statusBadge.textContent = '동기화: 🌐 원격 실시간 ON';
+            statusBadge.style.color = '#63e6be';
+          }
+          broadcastPlayerState();
+          if (isUserClick) showToast('🌐 실시간 서버에 연결되었습니다!');
+        };
+        sbSocket.onmessage = (ev) => {
+          try {
+            const data = JSON.parse(ev.data);
+            if (data && data.event === 'broadcast' && data.payload) {
+              handleIncomingPeerPayload(data.payload.payload || data.payload);
+            }
+          } catch (_) {}
+        };
+        sbSocket.onclose = () => {
+          sbJoined = false;
+          if (statusBadge) {
+            statusBadge.textContent = '동기화: 같은 기기 탭';
+            statusBadge.style.color = '#69e2ff';
+          }
+        };
+        sbSocket.onerror = () => {
+          sbJoined = false;
+          if (statusBadge) {
+            statusBadge.textContent = '동기화: 연결 실패(로컬만)';
+            statusBadge.style.color = '#69e2ff';
+          }
+          if (isUserClick) showToast('⚠️ 실시간 서버 연결에 실패했습니다');
+        };
+      } catch (_) {
+        sbJoined = false;
+        if (statusBadge) {
+          statusBadge.textContent = '동기화: 같은 기기 탭';
+          statusBadge.style.color = '#69e2ff';
+        }
+      }
+    }
+
     function connectRoomChannel() {
       if (netChannel) {
         try { netChannel.close(); } catch (_) {}
@@ -1693,26 +1886,10 @@
       if ('BroadcastChannel' in window) {
         netChannel = new BroadcastChannel('blox_arcade_room_' + roomCode);
         netChannel.onmessage = (ev) => {
-          const msg = ev.data;
-          if (!msg || msg.peerId === peerId || msg.roomCode !== roomCode) return;
-          if (msg.type === 'state') {
-            const entry = ensureRemoteRig(msg.peerId, msg.nick, msg.appearance);
-            const prevX = entry.pos.x;
-            const prevZ = entry.pos.z;
-            entry.pos.set(msg.x, msg.y, msg.z);
-            entry.yaw = msg.yaw;
-            entry.mode = msg.mode;
-            entry.grounded = msg.grounded !== false;
-            entry.speed = Math.hypot(entry.pos.x - prevX, entry.pos.z - prevZ) * 18;
-            refreshRoomUI();
-          } else if (msg.type === 'bye') {
-            const existing = remotePlayers.get(msg.peerId);
-            if (existing && existing.rig.root.parent) existing.rig.root.parent.remove(existing.rig.root);
-            remotePlayers.delete(msg.peerId);
-            refreshRoomUI();
-          }
+          handleIncomingPeerPayload(ev.data);
         };
       }
+      connectSupabaseRoom(false);
       refreshRoomUI();
     }
 
@@ -1725,9 +1902,8 @@
     }
 
     function broadcastPlayerState() {
-      if (!netChannel) return;
       const pose = getCurrentPlayerPose();
-      netChannel.postMessage({
+      sendRealtimePayload({
         type: 'state',
         roomCode,
         peerId,
@@ -1798,7 +1974,11 @@
       }
       roomCode = clean.slice(0, 16);
       try { history.replaceState(null, '', `?room=${roomCode}#room=${roomCode}`); } catch (_) {}
-      
+      connectRoomChannel();
+      broadcastPlayerState();
+      showToast(`🚪 ${roomCode} 방에 입장했습니다`);
+    }
+
     // Supabase URL & Key 저장 및 실시간 연결 상태 갱신
     const sbUrlInput = document.getElementById('supabase-url-input');
     const sbKeyInput = document.getElementById('supabase-key-input');
@@ -1816,21 +1996,82 @@
       }
     }
 
+    function showManualCopyModal(textToCopy, label) {
+      let modal = document.getElementById('manual-copy-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'manual-copy-modal';
+        modal.style.cssText = 'position:fixed;inset:0;background:rgba(8,14,24,0.78);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:80;padding:16px;';
+        modal.innerHTML = `
+          <div style="background:#132038;color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:18px;padding:20px;width:min(92vw,440px);box-shadow:0 20px 50px rgba(0,0,0,0.45);">
+            <div style="font-size:15px;font-weight:900;margin-bottom:8px;" id="manual-copy-title">📋 값 복사하기</div>
+            <div style="font-size:12px;color:#b4c5de;margin-bottom:10px;">브라우저 보안 정책으로 자동 복사가 막힌 경우 아래 칸을 길게 눌러 복사해 주세요.</div>
+            <input id="manual-copy-input" type="text" readonly style="width:100%;background:#0b1220;color:#69e2ff;border:1px solid rgba(105,226,255,0.5);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:700;user-select:text;-webkit-user-select:text;margin-bottom:12px;" />
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+              <button type="button" id="manual-copy-select-btn" class="invite-btn secondary">전체 선택</button>
+              <button type="button" id="manual-copy-close-btn" class="invite-btn">닫기</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+        document.getElementById('manual-copy-select-btn').addEventListener('click', () => {
+          const inp = document.getElementById('manual-copy-input');
+          inp.focus();
+          inp.select();
+          inp.setSelectionRange(0, inp.value.length);
+          try { document.execCommand('copy'); showToast('📋 선택 및 복사 시도 완료'); } catch (_) {}
+        });
+        document.getElementById('manual-copy-close-btn').addEventListener('click', () => {
+          modal.style.display = 'none';
+        });
+      }
+      document.getElementById('manual-copy-title').textContent = `📋 ${label} 복사하기`;
+      const inp = document.getElementById('manual-copy-input');
+      inp.value = textToCopy;
+      modal.style.display = 'flex';
+      setTimeout(() => {
+        inp.focus();
+        inp.select();
+        inp.setSelectionRange(0, inp.value.length);
+      }, 40);
+    }
+
     async function copyTextHelper(textToCopy, label) {
+      let copied = false;
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
+        if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
           await navigator.clipboard.writeText(textToCopy);
-        } else {
-          const tmp = document.createElement('input');
-          tmp.value = textToCopy;
-          document.body.appendChild(tmp);
-          tmp.select();
-          document.execCommand('copy');
-          document.body.removeChild(tmp);
+          copied = true;
         }
-        showToast(`📋 ${label} 복사 완료!`);
       } catch (_) {
-        showToast(`${label}: ${textToCopy}`);
+        copied = false;
+      }
+
+      if (!copied) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = textToCopy;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '0';
+          ta.style.left = '0';
+          ta.style.opacity = '0.01';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, ta.value.length);
+          copied = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (_) {
+          copied = false;
+        }
+      }
+
+      if (copied) {
+        showToast(`📋 ${label} 복사 완료!`);
+      } else {
+        showToast(`⚠️ 자동 복사가 차단되어 복사 창을 열었습니다`);
+        showManualCopyModal(textToCopy, label);
       }
     }
 
@@ -1854,43 +2095,21 @@
       });
     }
     if (connectSbBtn) {
-      connectSbBtn.addEventListener('click', () => {
-        const u = (sbUrlInput ? sbUrlInput.value : '').trim();
+      connectSbBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const u = normalizeSupabaseUrl(sbUrlInput ? sbUrlInput.value : '');
         const k = (sbKeyInput ? sbKeyInput.value : '').trim();
+        if (sbUrlInput && u) sbUrlInput.value = u;
         localStorage.setItem('blox_sb_url', u);
         localStorage.setItem('blox_sb_key', k);
-        if (u && k) {
-          if (sbSyncStatus) sbSyncStatus.textContent = '동기화: Supabase 준비됨';
-          showToast('📡 Supabase URL 및 공개 키가 저장되었습니다');
-        } else {
-          if (sbSyncStatus) sbSyncStatus.textContent = '동기화: 같은 기기 탭';
-          showToast('ℹ️ URL과 키를 입력하면 외부 기기 동기화 설정이 저장됩니다');
-        }
+        connectSupabaseRoom(true);
       });
-    }
-
-    connectRoomChannel();
-      broadcastPlayerState();
-      showToast(`🚪 ${roomCode} 방에 입장했습니다`);
     }
 
     async function copyInviteLink() {
       const shareUrl = `${window.location.origin}${window.location.pathname}?room=${roomCode}#room=${roomCode}`;
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(shareUrl);
-        } else {
-          const inp = document.createElement('input');
-          inp.value = shareUrl;
-          document.body.appendChild(inp);
-          inp.select();
-          document.execCommand('copy');
-          document.body.removeChild(inp);
-        }
-        showToast(`🔗 초대 링크 복사 완료! (${roomCode})`);
-      } catch (_) {
-        showToast(`방 코드: ${roomCode} (주소창 링크를 복사해 공유하세요)`);
-      }
+      await copyTextHelper(shareUrl, `초대 링크(${roomCode})`);
     }
 
     function createNewRoom() {
@@ -3414,7 +3633,8 @@
       if (activeGame) startGameMode(activeGame);
     });
 
-    document.getElementById('copy-invite-btn').addEventListener('click', copyInviteLink);
+    const copyInviteBtn = document.getElementById('copy-invite-btn');
+    if (copyInviteBtn) copyInviteBtn.addEventListener('click', copyInviteLink);
     document.getElementById('ingame-invite-btn').addEventListener('click', copyInviteLink);
     document.getElementById('new-room-btn').addEventListener('click', createNewRoom);
 
@@ -3499,6 +3719,36 @@
     connectRoomChannel();
     renderBestSummary();
     animate();
+  </script>
+  <script>
+    (function() {
+      var DEFAULT_SB_URL = 'https://udxrdaczdvippxxzjwlo.supabase.co';
+      var DEFAULT_SB_KEY = 'sb_publishable_yzzYqPH_0lEF507aJRdIFA_5EL9hdvA';
+      function refreshSelectableTexts() {
+        var uIn = document.getElementById('supabase-url-input');
+        var kIn = document.getElementById('supabase-key-input');
+        var uTxt = document.getElementById('drag-sb-url-text');
+        var kTxt = document.getElementById('drag-sb-key-text');
+        var linkTxt = document.getElementById('drag-invite-link-text');
+        var codeEl = document.getElementById('room-code-display');
+
+        var uVal = (uIn && uIn.value.trim()) ? uIn.value.trim() : DEFAULT_SB_URL;
+        var kVal = (kIn && kIn.value.trim()) ? kIn.value.trim() : DEFAULT_SB_KEY;
+        if (uTxt) uTxt.textContent = uVal;
+        if (kTxt) kTxt.textContent = kVal;
+
+        var rawCode = codeEl ? codeEl.textContent : '';
+        var m = rawCode.match(/BLX-[A-Z0-9_-]+/i);
+        var room = m ? m[0].toUpperCase() : 'BLX-ROOM';
+        var base = window.location.href.split('#')[0].split('?')[0];
+        if (linkTxt) {
+          linkTxt.textContent = base + '?room=' + room + '#room=' + room;
+        }
+      }
+      document.addEventListener('DOMContentLoaded', refreshSelectableTexts);
+      document.addEventListener('input', refreshSelectableTexts);
+      setInterval(refreshSelectableTexts, 600);
+    })();
   </script>
 </body>
 </html>
