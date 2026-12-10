@@ -358,8 +358,8 @@
             </svg>
           </div>
           <div>
-            <div class="store-kicker">App Store Arcade Launcher</div>
-            <h1 class="store-title">GAME LOBBY</h1>
+            <div class="store-kicker">App Store Arcade Launcher <span style="display:inline-block; text-transform:none; color:#ffd60a; background:rgba(255,214,10,0.14); border:1px solid rgba(255,214,10,0.4); padding:2px 9px; border-radius:999px; margin-left:6px; font-size:11.5px; font-weight:900; letter-spacing:0.4px; text-shadow:0 0 10px rgba(255,214,10,0.4);">made by 김세훈, 전하율</span></div>
+            <h1 class="store-title">GAME LOBBY</h1>>
           </div>
         </div>
 
